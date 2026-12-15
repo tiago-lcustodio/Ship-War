@@ -44,6 +44,7 @@ from entities.pickup import Pickup
 from ui.hud import RetroHUD
 from rendering.ships import ship_surface
 from rendering.enemies import enemy_surface
+from rendering.projectiles import primary_projectile, enemy_projectile
 
 
 from scenes.level_complete_scene import (
@@ -166,60 +167,8 @@ class LevelScene:
         # PLAYER SHOT
         # =================================================
 
-        image = (
-            pygame.image.load(
-                str(
-                    ASSETS_DIR
-                    / "shots"
-                    / "shot_player.png"
-                )
-            ).convert_alpha()
-        )
-
-
-        self.player_shot_image = (
-            pygame.transform.smoothscale(
-                image,
-                (
-                    12,
-                    30
-                )
-            )
-        )
-
-
-        # =================================================
-        # ENEMY SHOT
-        # =================================================
-
-        image = (
-            pygame.image.load(
-                str(
-                    ASSETS_DIR
-                    / "shots"
-                    / "shot_enemy.png"
-                )
-            ).convert_alpha()
-        )
-
-
-        image = (
-            pygame.transform.smoothscale(
-                image,
-                (
-                    12,
-                    28
-                )
-            )
-        )
-
-
-        self.enemy_shot_image = (
-            pygame.transform.rotate(
-                image,
-                180
-            )
-        )
+        self.player_shot_image = primary_projectile(0)
+        self.enemy_shot_image = enemy_projectile()
 
 
         # =================================================

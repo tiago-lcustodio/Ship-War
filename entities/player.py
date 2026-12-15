@@ -1,6 +1,7 @@
 import math
 import random
 import pygame
+from rendering.projectiles import primary_projectile, secondary_projectile
 
 from settings import (
     SCREEN_WIDTH,
@@ -361,48 +362,11 @@ class Player(
         return tinted
 
 
-    def get_primary_shot_image(
-        self
-    ):
+    def get_primary_shot_image(self):
+        return primary_projectile(self.primary_id)
 
-        color = (
-            PRIMARY_SHOT_COLORS.get(
-                self.primary_id,
-                (
-                    255,
-                    255,
-                    255
-                )
-            )
-        )
-
-
-        return self.tint_shot(
-            self.shot_image,
-            color
-        )
-
-
-    def get_secondary_shot_image(
-        self
-    ):
-
-        color = (
-            SECONDARY_SHOT_COLORS.get(
-                self.secondary_id,
-                (
-                    255,
-                    255,
-                    255
-                )
-            )
-        )
-
-
-        return self.tint_shot(
-            self.shot_image,
-            color
-        )
+    def get_secondary_shot_image(self):
+        return secondary_projectile(self.secondary_id)
 
 
     # =====================================================
