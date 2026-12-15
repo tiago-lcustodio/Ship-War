@@ -1,0 +1,14 @@
+# Ship War
+
+Retrofuturistic vertical shooter with exploration, trade and light RPG elements.
+
+## Development baseline
+Version 0.01.0. Python 3.8+ and Pygame 2.6.1 (Python 3.8–3.12 recommended).
+
+```sh
+python -m pip install -r requirements.txt
+python main.py
+python -m unittest discover -s tests -v
+```
+
+Development: `dev`; homologated releases: `main`. See [GDD](docs/GDD.md) and [baseline notes](docs/BASELINE.md).
