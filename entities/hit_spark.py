@@ -1,6 +1,6 @@
 import random
-import math
 import pygame
+from rendering.effects import impact_surface
 
 from settings import (
     HIT_SPARK_LIFETIME
@@ -29,82 +29,7 @@ class HitSpark(
         self.size = 30
 
 
-        self.original_image = (
-            pygame.Surface(
-                (
-                    self.size,
-                    self.size
-                ),
-                pygame.SRCALPHA
-            )
-        )
-
-
-        middle = (
-            self.size // 2
-        )
-
-
-        for _ in range(6):
-
-            angle = random.uniform(
-                0,
-                math.pi * 2
-            )
-
-
-            length = random.randint(
-                6,
-                13
-            )
-
-
-            end_x = (
-                middle
-                + math.cos(angle)
-                * length
-            )
-
-
-            end_y = (
-                middle
-                + math.sin(angle)
-                * length
-            )
-
-
-            pygame.draw.line(
-                self.original_image,
-                (
-                    255,
-                    240,
-                    170
-                ),
-                (
-                    middle,
-                    middle
-                ),
-                (
-                    end_x,
-                    end_y
-                ),
-                2
-            )
-
-
-        pygame.draw.circle(
-            self.original_image,
-            (
-                255,
-                255,
-                220
-            ),
-            (
-                middle,
-                middle
-            ),
-            3
-        )
+        self.original_image = impact_surface(random.randrange(8))
 
 
         self.image = (

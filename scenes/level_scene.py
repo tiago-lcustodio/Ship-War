@@ -45,6 +45,7 @@ from ui.hud import RetroHUD
 from rendering.ships import ship_surface
 from rendering.enemies import enemy_surface
 from rendering.projectiles import primary_projectile, enemy_projectile
+from rendering.effects import explosion_frames
 
 
 from scenes.level_complete_scene import (
@@ -272,42 +273,7 @@ class LevelScene:
         # EXPLOSIONS
         # =================================================
 
-        self.explosion_frames = []
-
-
-        for number in range(
-            1,
-            4
-        ):
-
-            image = (
-                pygame.image.load(
-                    str(
-                        ASSETS_DIR
-                        / "explosions"
-                        / (
-                            f"explosion_"
-                            f"{number}.png"
-                        )
-                    )
-                ).convert_alpha()
-            )
-
-
-            image = (
-                pygame.transform.smoothscale(
-                    image,
-                    (
-                        EXPLOSION_SIZE,
-                        EXPLOSION_SIZE
-                    )
-                )
-            )
-
-
-            self.explosion_frames.append(
-                image
-            )
+        self.explosion_frames = explosion_frames(EXPLOSION_SIZE)
 
 
         # =================================================

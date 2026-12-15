@@ -1,7 +1,7 @@
 import math
 import pygame
 
-from settings import ASSETS_DIR
+from rendering.effects import core_surface
 
 
 class NavCorePiece(
@@ -16,72 +16,7 @@ class NavCorePiece(
         super().__init__()
 
 
-        path = (
-            ASSETS_DIR
-            / "items"
-            / "nav_core_piece.png"
-        )
-
-
-        if path.exists():
-
-            image = pygame.image.load(
-                str(path)
-            ).convert_alpha()
-
-
-            self.image = (
-                pygame.transform.smoothscale(
-                    image,
-                    (
-                        48,
-                        48
-                    )
-                )
-            )
-
-        else:
-
-            # Fallback temporário.
-            self.image = pygame.Surface(
-                (
-                    48,
-                    48
-                ),
-                pygame.SRCALPHA
-            )
-
-
-            pygame.draw.circle(
-                self.image,
-                (
-                    80,
-                    230,
-                    220,
-                    100
-                ),
-                (
-                    24,
-                    24
-                ),
-                22
-            )
-
-
-            pygame.draw.polygon(
-                self.image,
-                (
-                    190,
-                    255,
-                    245
-                ),
-                [
-                    (24, 5),
-                    (42, 24),
-                    (24, 43),
-                    (6, 24)
-                ]
-            )
+        self.image = core_surface(0)
 
 
         self.base_position = (
@@ -112,6 +47,7 @@ class NavCorePiece(
     ):
 
         self.time += dt
+        self.image = core_surface(int(self.time * 12) % 12)
 
 
         # Flutuação suave.

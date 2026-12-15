@@ -1,9 +1,9 @@
 import math
 import random
 import pygame
+from rendering.effects import pickup_surface
 
 from settings import (
-    ASSETS_DIR,
     SCREEN_WIDTH,
     PLAY_AREA_BOTTOM
 )
@@ -79,101 +79,8 @@ class Pickup(
         )
 
 
-    def create_image(
-        self
-    ):
-
-        image = pygame.Surface(
-            (
-                34,
-                34
-            ),
-            pygame.SRCALPHA
-        )
-
-
-        if (
-            self.pickup_type
-            == "credits"
-        ):
-
-            color = (
-                245,
-                210,
-                70
-            )
-
-            text = "$"
-
-
-        elif (
-            self.pickup_type
-            == "health"
-        ):
-
-            color = (
-                90,
-                240,
-                130
-            )
-
-            text = "+"
-
-
-        else:
-
-            # Navigation chip.
-            color = (
-                80,
-                220,
-                250
-            )
-
-            text = "N"
-
-
-        pygame.draw.circle(
-            image,
-            color,
-            (
-                17,
-                17
-            ),
-            13,
-            2
-        )
-
-
-        font = (
-            pygame.font.SysFont(
-                "couriernew",
-                17,
-                bold=True
-            )
-        )
-
-
-        rendered = (
-            font.render(
-                text,
-                True,
-                color
-            )
-        )
-
-
-        image.blit(
-            rendered,
-            rendered.get_rect(
-                center=(
-                    17,
-                    17
-                )
-            )
-        )
-
-
-        return image
+    def create_image(self):
+        return pickup_surface(self.pickup_type)
 
 
     def update(
