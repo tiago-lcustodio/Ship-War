@@ -46,6 +46,7 @@ from rendering.ships import ship_surface
 from rendering.enemies import enemy_surface
 from rendering.projectiles import primary_projectile, enemy_projectile
 from rendering.effects import explosion_frames
+from rendering.backgrounds import planetary_background
 
 
 from scenes.level_complete_scene import (
@@ -280,81 +281,87 @@ class LevelScene:
         # BACKGROUND
         # =================================================
 
-        requested = (
-            ASSETS_DIR
-            / "backgrounds"
-            / self.config[
-                "background"
-            ]
-        )
-
-
-        fallback = (
-            ASSETS_DIR
-            / "backgrounds"
-            / "background_01.png"
-        )
-
-
-        path = (
-            requested
-            if requested.exists()
-            else fallback
-        )
-
-
-        raw_background = (
-            pygame.image.load(
-                str(path)
-            ).convert()
-        )
-
-
-        if (
-            self.background_mode
-            == "scroll"
-        ):
-
-            self.background = (
-                pygame.transform.smoothscale(
-                    raw_background,
-                    (
-                        SCREEN_WIDTH,
-                        SCREEN_HEIGHT
-                    )
-                )
-            )
-
-
-        elif (
-            self.background_mode
-            == "slow_scroll"
-        ):
-
-            self.background = (
-                pygame.transform.smoothscale(
-                    raw_background,
-                    (
-                        SCREEN_WIDTH,
-
-                        SCREEN_HEIGHT
-                        + SLOW_BACKGROUND_EXTRA_HEIGHT
-                    )
-                )
-            )
-
-
+        if self.level_number in (1, 2, 3):
+            height = SCREEN_HEIGHT
+            if self.background_mode == "slow_scroll":
+                height += SLOW_BACKGROUND_EXTRA_HEIGHT
+            self.background = planetary_background(self.level_number, SCREEN_WIDTH, height)
         else:
+            requested = (
+                ASSETS_DIR
+                / "backgrounds"
+                / self.config[
+                    "background"
+                ]
+            )
 
-            self.background = (
-                pygame.transform.smoothscale(
-                    raw_background,
-                    (
-                        SCREEN_WIDTH,
-                        SCREEN_HEIGHT
+
+            fallback = (
+                ASSETS_DIR
+                / "backgrounds"
+                / "background_01.png"
+            )
+
+
+            path = (
+                requested
+                if requested.exists()
+                else fallback
+            )
+
+
+            raw_background = (
+                pygame.image.load(
+                    str(path)
+                ).convert()
+            )
+
+
+            if (
+                self.background_mode
+                == "scroll"
+            ):
+
+                self.background = (
+                    pygame.transform.smoothscale(
+                        raw_background,
+                        (
+                            SCREEN_WIDTH,
+                            SCREEN_HEIGHT
+                        )
                     )
                 )
-            )
+
+
+            elif (
+                self.background_mode
+                == "slow_scroll"
+            ):
+
+                self.background = (
+                    pygame.transform.smoothscale(
+                        raw_background,
+                        (
+                            SCREEN_WIDTH,
+
+                            SCREEN_HEIGHT
+                            + SLOW_BACKGROUND_EXTRA_HEIGHT
+                        )
+                    )
+                )
+
+
+            else:
+
+                self.background = (
+                    pygame.transform.smoothscale(
+                        raw_background,
+                        (
+                            SCREEN_WIDTH,
+                            SCREEN_HEIGHT
+                        )
+                    )
+                )
 
 
     # =====================================================
