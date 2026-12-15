@@ -42,6 +42,7 @@ from entities.pickup import Pickup
 
 
 from ui.hud import RetroHUD
+from rendering.ships import classic_saucer
 
 
 from scenes.level_complete_scene import (
@@ -165,81 +166,84 @@ class LevelScene:
         )
 
 
-        requested = (
-            ASSETS_DIR
-            / "player"
-            / ship_config[
-                "sprite"
-            ]
-        )
-
-
-        fallback = (
-            ASSETS_DIR
-            / "player"
-            / "player.png"
-        )
-
-
-        ship_path = (
-            requested
-            if requested.exists()
-            else fallback
-        )
-
-
-        image = (
-            pygame.image.load(
-                str(ship_path)
-            ).convert_alpha()
-        )
-
-
-        original_width = (
-            image.get_width()
-        )
-
-
-        original_height = (
-            image.get_height()
-        )
-
-
-        if (
-            original_width <= 0
-        ):
-
-            original_width = 1
-
-
-        aspect_ratio = (
-
-            original_height
-
-            / original_width
-        )
-
-
-        player_height = max(
-
-            1,
-
-            int(
-                PLAYER_WIDTH
-                * aspect_ratio
+        if self.run_progress.ship_id == 0:
+            self.player_image = classic_saucer(PLAYER_WIDTH)
+        else:
+            requested = (
+                ASSETS_DIR
+                / "player"
+                / ship_config[
+                    "sprite"
+                ]
             )
-        )
 
 
-        self.player_image = (
-            pygame.transform.smoothscale(
-                image,
-                (
-                    PLAYER_WIDTH,
-                    player_height
+            fallback = (
+                ASSETS_DIR
+                / "player"
+                / "player.png"
+            )
+
+
+            ship_path = (
+                requested
+                if requested.exists()
+                else fallback
+            )
+
+
+            image = (
+                pygame.image.load(
+                    str(ship_path)
+                ).convert_alpha()
+            )
+
+
+            original_width = (
+                image.get_width()
+            )
+
+
+            original_height = (
+                image.get_height()
+            )
+
+
+            if (
+                original_width <= 0
+            ):
+
+                original_width = 1
+
+
+            aspect_ratio = (
+
+                original_height
+
+                / original_width
+            )
+
+
+            player_height = max(
+
+                1,
+
+                int(
+                    PLAYER_WIDTH
+                    * aspect_ratio
                 )
             )
-        )
+
+
+            self.player_image = (
+                pygame.transform.smoothscale(
+                    image,
+                    (
+                        PLAYER_WIDTH,
+                        player_height
+                    )
+                )
+            )
 
 
         # =================================================
