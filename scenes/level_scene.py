@@ -43,6 +43,7 @@ from entities.pickup import Pickup
 
 from ui.hud import RetroHUD
 from rendering.ships import ship_surface
+from rendering.enemies import enemy_surface
 
 
 from scenes.level_complete_scene import (
@@ -241,42 +242,8 @@ class LevelScene:
             )
 
 
-            path = (
-                ASSETS_DIR
-                / "enemies"
-                / enemy_config[
-                    "sprite"
-                ]
-            )
-
-
-            image = (
-                pygame.image.load(
-                    str(path)
-                ).convert_alpha()
-            )
-
-
-            image = (
-                pygame.transform.smoothscale(
-                    image,
-                    (
-                        enemy_config[
-                            "width"
-                        ],
-
-                        enemy_config[
-                            "height"
-                        ]
-                    )
-                )
-            )
-
-
-            self.enemy_images[
-                enemy_id
-            ] = (
-                image
+            self.enemy_images[enemy_id] = enemy_surface(
+                enemy_id, enemy_config["width"], enemy_config["height"]
             )
 
 
