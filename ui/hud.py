@@ -1,10 +1,10 @@
 import pygame
+from rendering.portraits import nihl_portrait, portrait_state
 
 from settings import (
     SCREEN_WIDTH,
     SCREEN_HEIGHT,
-    BOTTOM_PANEL_HEIGHT,
-    ASSETS_DIR
+    BOTTOM_PANEL_HEIGHT
 )
 
 from game_data import (
@@ -46,131 +46,13 @@ class RetroHUD:
         )
 
 
-        self.portraits = {}
+        self.portraits = {
+            state: nihl_portrait(state, 72)
+            for state in ("normal", "focused", "hit", "wounded", "critical")
+        }
 
-
-        for mood in (
-            "happy",
-            "neutral",
-            "sad"
-        ):
-
-            path = (
-                ASSETS_DIR
-                / "portraits"
-                / f"nihl_{mood}.png"
-            )
-
-
-            if path.exists():
-
-                image = (
-                    pygame.image.load(
-                        str(path)
-                    ).convert_alpha()
-                )
-
-
-                image = (
-                    pygame.transform.smoothscale(
-                        image,
-                        (
-                            64,
-                            64
-                        )
-                    )
-                )
-
-
-            else:
-
-                image = pygame.Surface(
-                    (
-                        64,
-                        64
-                    ),
-                    pygame.SRCALPHA
-                )
-
-
-                pygame.draw.circle(
-                    image,
-                    (
-                        165,
-                        185,
-                        180
-                    ),
-                    (
-                        32,
-                        32
-                    ),
-                    25
-                )
-
-
-                pygame.draw.ellipse(
-                    image,
-                    (
-                        20,
-                        25,
-                        25
-                    ),
-                    (
-                        17,
-                        22,
-                        12,
-                        18
-                    )
-                )
-
-
-                pygame.draw.ellipse(
-                    image,
-                    (
-                        20,
-                        25,
-                        25
-                    ),
-                    (
-                        35,
-                        22,
-                        12,
-                        18
-                    )
-                )
-
-
-            self.portraits[
-                mood
-            ] = image
-
-
-    # =====================================================
-    # MOOD
-    # =====================================================
-
-    def get_mood(
-        self,
-        player
-    ):
-
-        if (
-            player.hp
-            == player.max_hp
-        ):
-
-            return "happy"
-
-
-        if (
-            player.hp <= 1
-        ):
-
-            return "sad"
-
-
-        return "neutral"
-
+    def get_mood(self, player):
+        return portrait_state(player.hp, player.max_hp, player.invulnerable_timer)
 
     # =====================================================
     # SPECIAL MARK
@@ -424,10 +306,13 @@ class RetroHUD:
             portrait,
             (
                 12,
-                panel_y + 18
+                panel_y + 5
             )
         )
 
+
+        name = self.tiny_font.render("NIHL", True, (160, 210, 200))
+        screen.blit(name, name.get_rect(center=(48, panel_y + 87)))
 
         # =================================================
         # ACTIVE LOADOUT
