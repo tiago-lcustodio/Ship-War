@@ -1,10 +1,38 @@
 import unittest
 import pygame
-from rendering.backgrounds import planetary_background
+from rendering.backgrounds import PROCEDURAL_LEVELS, planetary_background, wrapped_polygon
+from game_data import LEVELS
+from settings import SCREEN_WIDTH, SCREEN_HEIGHT, SLOW_BACKGROUND_EXTRA_HEIGHT
+
 
 class BackgroundTests(unittest.TestCase):
-    def test_initial_planets(self):
-        images=[planetary_background(i,720,680) for i in (1,2,3)]
-        self.assertTrue(all(s.get_size()==(720,680) for s in images))
-        self.assertEqual(len({pygame.image.tostring(s,"RGB") for s in images}),3)
-        self.assertIs(images[0],planetary_background(1,720,680))
+    def test_planetary_backgrounds(self):
+        self.assertEqual(PROCEDURAL_LEVELS, frozenset(range(1, 7)))
+        images = []
+        for level in sorted(PROCEDURAL_LEVELS):
+            height = SCREEN_HEIGHT
+            if LEVELS[level]["background_mode"] == "slow_scroll":
+                height += SLOW_BACKGROUND_EXTRA_HEIGHT
+            image = planetary_background(level, SCREEN_WIDTH, height)
+            self.assertEqual(image.get_size(), (SCREEN_WIDTH, height))
+            self.assertIs(image, planetary_background(level, SCREEN_WIDTH, height))
+            images.append(pygame.image.tostring(image, "RGB"))
+        self.assertEqual(len(set(images)), 6)
+
+    def test_reproducible_after_cache_clear(self):
+        for level in (4, 5, 6):
+            original = pygame.image.tostring(planetary_background(level, 320, 240), "RGB")
+            planetary_background.cache_clear()
+            regenerated = pygame.image.tostring(planetary_background(level, 320, 240), "RGB")
+            self.assertEqual(original, regenerated)
+
+    def test_wrapped_polygon_crosses_boundary(self):
+        surface = pygame.Surface((20, 20))
+        surface.fill((0, 0, 0))
+        wrapped_polygon(surface, (255, 255, 255), [(5, -3), (15, -3), (10, 5)])
+        self.assertEqual(surface.get_at((10, 0))[:3], (255, 255, 255))
+        self.assertEqual(surface.get_at((10, 19))[:3], (255, 255, 255))
+
+    def test_unconverted_level_rejected(self):
+        with self.assertRaises(ValueError):
+            planetary_background(7, 720, 680)

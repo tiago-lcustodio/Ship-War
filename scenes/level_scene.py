@@ -46,7 +46,7 @@ from rendering.ships import ship_surface
 from rendering.enemies import enemy_surface
 from rendering.projectiles import primary_projectile, enemy_projectile
 from rendering.effects import explosion_frames
-from rendering.backgrounds import planetary_background
+from rendering.backgrounds import PROCEDURAL_LEVELS, planetary_background
 
 
 from scenes.level_complete_scene import (
@@ -281,7 +281,7 @@ class LevelScene:
         # BACKGROUND
         # =================================================
 
-        if self.level_number in (1, 2, 3):
+        if self.level_number in PROCEDURAL_LEVELS:
             height = SCREEN_HEIGHT
             if self.background_mode == "slow_scroll":
                 height += SLOW_BACKGROUND_EXTRA_HEIGHT
