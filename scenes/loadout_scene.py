@@ -1,4 +1,5 @@
 import pygame
+from rendering.trade_art import equipment_icon
 
 from settings import (
     SCREEN_WIDTH
@@ -826,13 +827,11 @@ class LoadoutScene:
             )
 
 
-            screen.blit(
-                text,
-                (
-                    100,
-                    y
-                )
-            )
+            icon = equipment_icon(category.lower(), item_id, 34)
+            screen.blit(icon, (96,y-5))
+            if text.get_width() > 480:
+                text = self.small_font.render(name + suffix, True, color)
+            screen.blit(text, (140,y))
 
 
             y += 45

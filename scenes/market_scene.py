@@ -1,10 +1,11 @@
 import random
 import pygame
+from rendering.trade_art import merchant_portrait, equipment_icon
+from rendering.structures import station_surface
 
 from settings import (
     SCREEN_WIDTH,
-    SCREEN_HEIGHT,
-    ASSETS_DIR
+    SCREEN_HEIGHT
 )
 
 from game_data import (
@@ -144,68 +145,10 @@ class MarketScene:
         )
 
 
-        filename = (
-
-            self.species[
-                "portrait_prefix"
-            ]
-
-            + "_"
-
-            + mood_id
-
-            + ".png"
+        self.portrait = merchant_portrait(
+            self.species_id, mood_id, self.merchant_name
         )
-
-
-        portrait_path = (
-            ASSETS_DIR
-            / "portraits"
-            / filename
-        )
-
-
-        self.portrait = pygame.Surface(
-            (
-                110,
-                140
-            ),
-            pygame.SRCALPHA
-        )
-
-
-        if portrait_path.exists():
-
-            image = (
-                pygame.image.load(
-                    str(portrait_path)
-                ).convert_alpha()
-            )
-
-
-            self.portrait = (
-                pygame.transform.smoothscale(
-                    image,
-                    (
-                        110,
-                        140
-                    )
-                )
-            )
-
-
-        else:
-
-            pygame.draw.rect(
-                self.portrait,
-                (
-                    55,
-                    80,
-                    70
-                ),
-                self.portrait.get_rect(),
-                border_radius=8
-            )
+        self.station_art = station_surface(market_id, 134, 104)
 
 
         # =================================================
@@ -1019,59 +962,19 @@ class MarketScene:
         )
 
 
-        identity = (
-            self.small_font.render(
-                (
-                    self.merchant_name
-                    + " - "
-                    + self.species[
-                        "name"
-                    ]
-                ),
-                True,
-                (
-                    180,
-                    220,
-                    200
-                )
-            )
-        )
-
-
-        screen.blit(
-            identity,
-            (
-                20,
-                240
-            )
-        )
-
-
-        mood = (
-            self.small_font.render(
-                (
-                    "MOOD: "
-                    + self.mood[
-                        "name"
-                    ]
-                ),
-                True,
-                (
-                    210,
-                    190,
-                    130
-                )
-            )
-        )
-
-
-        screen.blit(
-            mood,
-            (
-                20,
-                262
-            )
-        )
+        # Merchant identity and the post's own procedural station silhouette.
+        for text, y, color in (
+            (self.merchant_name, 239, (180,220,200)),
+            (self.species["name"], 256, (180,220,200)),
+            ("MOOD: " + self.mood["name"], 277, (210,190,130)),
+        ):
+            screen.blit(self.small_font.render(text, True, color), (20,y))
+        panel = pygame.Rect(12, 310, 146, 140)
+        pygame.draw.rect(screen, (12,23,31), panel, border_radius=7)
+        pygame.draw.rect(screen, (64,85,90), panel, 1, border_radius=7)
+        screen.blit(self.station_art, (18,322))
+        label = self.small_font.render("TRADING POST", True, (147,173,176))
+        screen.blit(label, label.get_rect(center=(85,437)))
 
 
         credits = (
@@ -1234,28 +1137,12 @@ class MarketScene:
             )
 
 
-            text = (
-                self.font.render(
-                    (
-                        item[
-                            "name"
-                        ]
-                        + "   "
-                        + price_text
-                    ),
-                    True,
-                    color
-                )
-            )
-
-
-            screen.blit(
-                text,
-                (
-                    175,
-                    y
-                )
-            )
+            icon = equipment_icon(item["type"], item.get("equipment_id",0), 32)
+            screen.blit(icon, (170,y-4))
+            text = self.font.render(item["name"], True, color)
+            screen.blit(text, (212,y))
+            cost = self.font.render(price_text, True, color)
+            screen.blit(cost, cost.get_rect(topright=(670,y)))
 
 
             y += 43
