@@ -1,9 +1,10 @@
 import pygame
+from rendering.interface_art import map_node, space_backdrop
+from rendering.ships import ship_surface
 
 from settings import (
     SCREEN_WIDTH,
-    SCREEN_HEIGHT,
-    ASSETS_DIR
+    SCREEN_HEIGHT
 )
 
 from game_data import (
@@ -90,77 +91,9 @@ class MapScene:
         )
 
 
-        # =================================================
-        # OPTIONAL LOCATION IMAGES
-        # =================================================
-
-        self.location_images = {}
-
-        for (
-            location_id,
-            data
-        ) in MAP_LOCATIONS.items():
-
-            sprite_name = (
-                data.get("sprite")
-            )
-
-            if not sprite_name:
-                continue
-
-            path = (
-                ASSETS_DIR
-                / "map"
-                / sprite_name
-            )
-
-            if not path.exists():
-                continue
-
-            image = (
-                pygame.image.load(
-                    str(path)
-                ).convert_alpha()
-            )
-
-            image = (
-                pygame.transform.smoothscale(
-                    image,
-                    (40, 40)
-                )
-            )
-
-            self.location_images[
-                location_id
-            ] = image
-
-
-        # =================================================
-        # OPTIONAL SHIP IMAGE
-        # =================================================
-
-        self.ship_image = None
-
-        ship_path = (
-            ASSETS_DIR
-            / "map"
-            / "map_ship.png"
-        )
-
-        if ship_path.exists():
-
-            image = (
-                pygame.image.load(
-                    str(ship_path)
-                ).convert_alpha()
-            )
-
-            self.ship_image = (
-                pygame.transform.smoothscale(
-                    image,
-                    (34, 34)
-                )
-            )
+        self.location_images = {level: map_node(level,40) for level in MAP_LOCATIONS}
+        self.ship_image = ship_surface(self.progress.ship_id,30)
+        self.background = space_backdrop(SCREEN_WIDTH,SCREEN_HEIGHT,51)
 
 
         # =================================================
@@ -452,44 +385,14 @@ class MapScene:
                 return
 
 
-            # =============================================
-            # MAP NODES
-            # =============================================
-
-            for (
-                location,
-                rect
-            ) in self.node_rects.items():
-
-                if rect.collidepoint(
-                    event.pos
-                ):
-
-                    self.start_travel(
-                        location
-                    )
-
+            for location, rect in self.market_rects.items():
+                if rect.collidepoint(event.pos):
+                    self.start_travel(location, open_market=True)
                     return
 
-
-            # =============================================
-            # MARKET ICONS
-            # =============================================
-
-            for (
-                location,
-                rect
-            ) in self.market_rects.items():
-
-                if rect.collidepoint(
-                    event.pos
-                ):
-
-                    self.start_travel(
-                        location,
-                        open_market=True
-                    )
-
+            for location, rect in self.node_rects.items():
+                if rect.collidepoint(event.pos):
+                    self.start_travel(location)
                     return
 
 
@@ -590,616 +493,81 @@ class MapScene:
             )
 
 
-    # =====================================================
-    # DRAW STARFIELD
-    # =====================================================
-
-    def draw_starfield(self, screen):
-
-        # Determinístico.
-        # Não pisca a cada frame.
-        for i in range(75):
-
-            x = (
-                i * 97
-            ) % SCREEN_WIDTH
-
-            y = (
-                i * 53
-            ) % 565
-
-            radius = (
-                2
-                if i % 11 == 0
-                else 1
-            )
-
-            pygame.draw.circle(
-                screen,
-                (
-                    90,
-                    115,
-                    145
-                ),
-                (
-                    x,
-                    y
-                ),
-                radius
-            )
-
-
-    # =====================================================
-    # DRAW
-    # =====================================================
-
     def draw(self, screen):
+        screen.blit(self.background,(0,0))
+        d=pygame.draw
+        title=self.title_font.render("SOLAR SYSTEM MAP",True,(245,220,150))
+        screen.blit(title,title.get_rect(center=(SCREEN_WIDTH//2,29)))
+        # Legend describes all route status colors, without exposing unrevealed nodes.
+        legend=[("CURRENT",(242,198,101)),("COMPLETE",(101,211,167)),
+                ("REACHABLE",(109,193,229)),("DISCOVERED",(95,119,139))]
+        x=42
+        for label,color in legend:
+            d.circle(screen,color,(x,66),6,2)
+            text=self.small_font.render(label,True,(188,207,214))
+            screen.blit(text,(x+12,59))
+            x+=166
 
-        screen.fill(
-            (
-                5,
-                10,
-                20
-            )
-        )
-
-
-        self.draw_starfield(
-            screen
-        )
-
-
-        # =================================================
-        # TITLE
-        # =================================================
-
-        title = (
-            self.title_font.render(
-                "SOLAR SYSTEM MAP",
-                True,
-                (
-                    245,
-                    220,
-                    150
-                )
-            )
-        )
-
-        screen.blit(
-            title,
-            title.get_rect(
-                center=(
-                    SCREEN_WIDTH // 2,
-                    30
-                )
-            )
-        )
-
-
-        # =================================================
-        # CONNECTIONS
-        # =================================================
-
-        for a, b in MAP_CONNECTIONS:
-
-            # Rota só aparece quando
-            # os dois pontos foram revelados.
-            if not (
-                self.progress
-                .is_discovered(a)
-            ):
-
+        for a,b in MAP_CONNECTIONS:
+            if not (self.progress.is_discovered(a) and self.progress.is_discovered(b)):
                 continue
-
-            if not (
-                self.progress
-                .is_discovered(b)
-            ):
-
-                continue
-
-
-            pygame.draw.line(
-                screen,
-                (
-                    70,
-                    105,
-                    125
-                ),
-                MAP_LOCATIONS[a][
-                    "position"
-                ],
-                MAP_LOCATIONS[b][
-                    "position"
-                ],
-                2
-            )
-
+            pa,pb=MAP_LOCATIONS[a]["position"],MAP_LOCATIONS[b]["position"]
+            complete=self.progress.is_completed(a) and self.progress.is_completed(b)
+            nearby=self.current_location in (a,b)
+            color=(72,158,131) if complete else (105,170,212) if nearby else (51,75,97)
+            d.line(screen,(13,25,37),pa,pb,5)
+            d.line(screen,color,pa,pb,2)
 
         self.node_rects.clear()
-
         self.market_rects.clear()
-
-
-        # =================================================
-        # LOCATIONS
-        # =================================================
-
-        for (
-            location,
-            data
-        ) in MAP_LOCATIONS.items():
-
-            if not (
-                self.progress
-                .is_discovered(
-                    location
-                )
-            ):
-
+        for level,data in MAP_LOCATIONS.items():
+            if not self.progress.is_discovered(level):
                 continue
-
-
-            position = (
-                data["position"]
-            )
-
-
-            accessible = (
-                self.can_travel_to(
-                    location
-                )
-            )
-
-
-            completed = (
-                self.progress
-                .is_completed(
-                    location
-                )
-            )
-
-
-            # =============================================
-            # OPTIONAL IMAGE
-            # =============================================
-
-            if (
-                location
-                in self.location_images
-            ):
-
-                image = (
-                    self.location_images[
-                        location
-                    ]
-                )
-
-                rect = (
-                    image.get_rect(
-                        center=position
-                    )
-                )
-
-                screen.blit(
-                    image,
-                    rect
-                )
-
-
-            # =============================================
-            # ICON FALLBACK
-            # =============================================
-
-            else:
-
-                if (
-                    location
-                    == self.current_location
-                ):
-
-                    color = (
-                        255,
-                        225,
-                        110
-                    )
-
-                elif completed:
-
-                    color = (
-                        100,
-                        220,
-                        165
-                    )
-
-                elif accessible:
-
-                    color = (
-                        210,
-                        190,
-                        100
-                    )
-
-                else:
-
-                    color = (
-                        95,
-                        115,
-                        125
-                    )
-
-
-                pygame.draw.circle(
-                    screen,
-                    color,
-                    position,
-                    10
-                )
-
-
-                pygame.draw.circle(
-                    screen,
-                    (
-                        230,
-                        230,
-                        215
-                    ),
-                    position,
-                    10,
-                    1
-                )
-
-
-                rect = pygame.Rect(
-                    0,
-                    0,
-                    34,
-                    34
-                )
-
-                rect.center = (
-                    position
-                )
-
-
-            self.node_rects[
-                location
-            ] = rect.inflate(
-                12,
-                12
-            )
-
-
-            # =============================================
-            # LABEL
-            # =============================================
-
-            label = (
-                self.small_font.render(
-                    data["name"],
-                    True,
-                    (
-                        210,
-                        210,
-                        200
-                    )
-                )
-            )
-
-            screen.blit(
-                label,
-                label.get_rect(
-                    center=(
-                        position[0],
-                        position[1] + 28
-                    )
-                )
-            )
-
-
-            # =============================================
-            # MARKET ICON
-            # =============================================
-
-            market_id = (
-                self.get_market_at_location(
-                    location
-                )
-            )
-
-
-            if market_id:
-
-                market_rect = (
-                    pygame.Rect(
-                        0,
-                        0,
-                        20,
-                        20
-                    )
-                )
-
-                market_rect.center = (
-                    position[0] + 19,
-                    position[1] - 17
-                )
-
-
-                pygame.draw.circle(
-                    screen,
-                    (
-                        230,
-                        190,
-                        80
-                    ),
-                    market_rect.center,
-                    10
-                )
-
-
-                dollar = (
-                    self.small_font.render(
-                        "$",
-                        True,
-                        (
-                            20,
-                            20,
-                            15
-                        )
-                    )
-                )
-
-
-                screen.blit(
-                    dollar,
-                    dollar.get_rect(
-                        center=
-                        market_rect.center
-                    )
-                )
-
-
-                self.market_rects[
-                    location
-                ] = market_rect
-
-
-        # =================================================
-        # PLAYER SHIP
-        # =================================================
-
-        if self.ship_image:
-
-            rect = (
-                self.ship_image
-                .get_rect(
-                    center=(
-                        round(
-                            self.ship_position.x
-                        ),
-                        round(
-                            self.ship_position.y
-                        )
-                    )
-                )
-            )
-
-            screen.blit(
-                self.ship_image,
-                rect
-            )
-
-
-        else:
-
-            x = round(
-                self.ship_position.x
-            )
-
-            y = round(
-                self.ship_position.y
-            )
-
-
-            # Nave simples tipo ponteiro.
-            pygame.draw.polygon(
-                screen,
-                (
-                    235,
-                    240,
-                    235
-                ),
-                [
-                    (x, y - 14),
-                    (x - 9, y + 9),
-                    (x, y + 5),
-                    (x + 9, y + 9)
-                ]
-            )
-
-
-        # =================================================
-        # CURRENT LOCATION
-        # =================================================
-
-        current_name = (
-            MAP_LOCATIONS[
-                self.current_location
-            ]["name"]
-        )
-
-
-        info = (
-            self.font.render(
-                (
-                    "LOCATION: "
-                    + current_name
-                ),
-                True,
-                (
-                    150,
-                    220,
-                    200
-                )
-            )
-        )
-
-        screen.blit(
-            info,
-            (
-                25,
-                565
-            )
-        )
-
-
-        chips = (
-            self.small_font.render(
-                (
-                    "NAV CHIPS: "
-                    f"{self.progress.nav_chips}"
-                ),
-                True,
-                (
-                    100,
-                    220,
-                    235
-                )
-            )
-        )
-
-        screen.blit(
-            chips,
-            (
-                530,
-                570
-            )
-        )
-
-
-        # =================================================
-        # MARKET BUTTON
-        # =================================================
-
-        market = (
-            self.get_market_at_location(
-                self.current_location
-            )
-        )
-
-
-        pygame.draw.rect(
-            screen,
-            (
-                55,
-                70,
-                72
-            ),
-            self.market_button_rect,
-            border_radius=6
-        )
-
-
-        market_text = (
-            "MARKET [M]"
-            if market
-            else "NO MARKET"
-        )
-
-
-        text = (
-            self.small_font.render(
-                market_text,
-                True,
-                (
-                    230,
-                    220,
-                    190
-                )
-            )
-        )
-
-
-        screen.blit(
-            text,
-            text.get_rect(
-                center=
-                self.market_button_rect.center
-            )
-        )
-
-
-        # =================================================
-        # LOADOUT BUTTON
-        # =================================================
-
-        pygame.draw.rect(
-            screen,
-            (
-                55,
-                70,
-                72
-            ),
-            self.loadout_button_rect,
-            border_radius=6
-        )
-
-
-        text = (
-            self.small_font.render(
-                "LOADOUT [L]",
-                True,
-                (
-                    230,
-                    220,
-                    190
-                )
-            )
-        )
-
-
-        screen.blit(
-            text,
-            text.get_rect(
-                center=
-                self.loadout_button_rect.center
-            )
-        )
-
-
-        # =================================================
-        # START BUTTON
-        # =================================================
-
-        pygame.draw.rect(
-            screen,
-            (
-                65,
-                85,
-                75
-            ),
-            self.start_rect,
-            border_radius=6
-        )
-
-
-        start = (
-            self.small_font.render(
-                "START MISSION [ENTER]",
-                True,
-                (
-                    245,
-                    225,
-                    175
-                )
-            )
-        )
-
-
-        screen.blit(
-            start,
-            start.get_rect(
-                center=
-                self.start_rect.center
-            )
-        )
+            pos=data["position"]
+            current=level==self.current_location
+            complete=self.progress.is_completed(level)
+            accessible=self.can_travel_to(level)
+            color=(242,198,101) if current else (101,211,167) if complete else (109,193,229) if accessible else (95,119,139)
+            d.circle(screen,(13,24,36),pos,25)
+            d.circle(screen,color,pos,25,3 if current else 2)
+            if current:
+                d.circle(screen,(242,198,101),pos,29,1)
+            icon=self.location_images[level]
+            screen.blit(icon,icon.get_rect(center=pos))
+            node=pygame.Rect(0,0,50,50);node.center=pos
+            self.node_rects[level]=node
+            text=self.small_font.render(data["name"],True,(223,230,226))
+            label=text.get_rect(center=(pos[0],pos[1]+35))
+            label.clamp_ip(pygame.Rect(7,85,SCREEN_WIDTH-14,420))
+            d.rect(screen,(10,20,32),label.inflate(8,4),border_radius=3)
+            screen.blit(text,label)
+            if self.get_market_at_location(level):
+                badge=pygame.Rect(0,0,20,20)
+                badge.center=(pos[0]+30,pos[1]-21)
+                d.circle(screen,(224,179,89),badge.center,10)
+                dollar=self.small_font.render("$",True,(21,30,36))
+                screen.blit(dollar,dollar.get_rect(center=badge.center))
+                self.market_rects[level]=badge
+
+        # Keep the ship above the node, so a parked vessel never hides its planet.
+        ship_pos=(round(self.ship_position.x),round(self.ship_position.y)-30)
+        screen.blit(self.ship_image,self.ship_image.get_rect(center=ship_pos))
+
+        panel=pygame.Rect(12,537,SCREEN_WIDTH-24,124)
+        d.rect(screen,(15,30,41),panel,border_radius=8)
+        d.rect(screen,(65,100,116),panel,1,border_radius=8)
+        current_name=MAP_LOCATIONS[self.current_location]["name"]
+        info=self.font.render("LOCATION: "+current_name,True,(162,226,209))
+        screen.blit(info,(27,557))
+        chips=self.small_font.render(f"NAV CHIPS: {self.progress.nav_chips}",True,(108,209,232))
+        screen.blit(chips,chips.get_rect(topright=(693,559)))
+        market=self.get_market_at_location(self.current_location)
+        for rect,label,enabled in (
+            (self.market_button_rect,"MARKET [M]" if market else "NO MARKET",bool(market)),
+            (self.loadout_button_rect,"LOADOUT [L]",True),
+            (self.start_rect,"START MISSION [ENTER]",True)):
+            active=enabled and not self.moving
+            d.rect(screen,(43,67,77) if active else (25,38,48),rect,border_radius=5)
+            d.rect(screen,(105,153,165) if active else (50,68,79),rect,1,border_radius=5)
+            text=self.small_font.render(label,True,(242,219,160) if active else (115,130,141))
+            screen.blit(text,text.get_rect(center=rect.center))

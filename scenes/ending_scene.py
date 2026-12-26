@@ -1,9 +1,9 @@
 import pygame
+from rendering.interface_art import ending_backdrop
 
 from settings import (
     SCREEN_WIDTH,
-    SCREEN_HEIGHT,
-    ASSETS_DIR
+    SCREEN_HEIGHT
 )
 
 
@@ -24,10 +24,6 @@ class EndingScene:
 
         if ending_type == "leave":
 
-            filename = (
-                "ending_leave.png"
-            )
-
             self.title = (
                 "DESTINATION: HOME"
             )
@@ -38,10 +34,6 @@ class EndingScene:
 
         else:
 
-            filename = (
-                "ending_stay.png"
-            )
-
             self.title = (
                 "NAVIGATION CANCELLED"
             )
@@ -51,34 +43,10 @@ class EndingScene:
             )
 
 
-        path = (
-            ASSETS_DIR
-            / "backgrounds"
-            / filename
-        )
-
-
-        self.background = None
-
-
-        if path.exists():
-
-            image = (
-                pygame.image.load(
-                    str(path)
-                ).convert()
-            )
-
-
-            self.background = (
-                pygame.transform.smoothscale(
-                    image,
-                    (
-                        SCREEN_WIDTH,
-                        SCREEN_HEIGHT
-                    )
-                )
-            )
+        self.background = ending_backdrop(ending_type, SCREEN_WIDTH, SCREEN_HEIGHT).copy()
+        overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0,0,0,75))
+        self.background.blit(overlay,(0,0))
 
 
         self.title_font = (
@@ -130,47 +98,7 @@ class EndingScene:
         screen
     ):
 
-        if self.background:
-
-            screen.blit(
-                self.background,
-                (0, 0)
-            )
-
-        else:
-
-            screen.fill(
-                (
-                    4,
-                    8,
-                    15
-                )
-            )
-
-
-        overlay = pygame.Surface(
-            (
-                SCREEN_WIDTH,
-                SCREEN_HEIGHT
-            ),
-            pygame.SRCALPHA
-        )
-
-
-        overlay.fill(
-            (
-                0,
-                0,
-                0,
-                75
-            )
-        )
-
-
-        screen.blit(
-            overlay,
-            (0, 0)
-        )
+        screen.blit(self.background,(0,0))
 
 
         title = (
@@ -215,7 +143,7 @@ class EndingScene:
             message.get_rect(
                 center=(
                     SCREEN_WIDTH // 2,
-                    320
+                    390
                 )
             )
         )
@@ -239,7 +167,7 @@ class EndingScene:
             end.get_rect(
                 center=(
                     SCREEN_WIDTH // 2,
-                    395
+                    455
                 )
             )
         )

@@ -40,85 +40,85 @@ MAP_LOCATIONS = {
 
     1: {
         "name": "EARTH",
-        "position": (75, 545),
+        "position": (85, 125),
         "sprite": None
     },
 
     2: {
         "name": "UPPER ATMOSPHERE",
-        "position": (120, 490),
+        "position": (220, 125),
         "sprite": None
     },
 
     3: {
         "name": "MOON",
-        "position": (175, 430),
+        "position": (355, 125),
         "sprite": None
     },
 
     4: {
         "name": "LUNAR ORBIT",
-        "position": (235, 370),
+        "position": (490, 125),
         "sprite": None
     },
 
     5: {
         "name": "MARS",
-        "position": (305, 320),
+        "position": (625, 125),
         "sprite": None
     },
 
     6: {
         "name": "ASTEROID BELT",
-        "position": (370, 270),
+        "position": (625, 295),
         "sprite": None
     },
 
     7: {
         "name": "JUPITER",
-        "position": (435, 225),
+        "position": (490, 295),
         "sprite": None
     },
 
     8: {
         "name": "SATURN",
-        "position": (505, 180),
+        "position": (355, 295),
         "sprite": None
     },
 
     9: {
         "name": "OUTER SYSTEM",
-        "position": (575, 130),
+        "position": (220, 295),
         "sprite": None
     },
 
     10: {
         "name": "DEEP SPACE STATION",
-        "position": (650, 80),
+        "position": (85, 295),
         "sprite": None
     },
 
     11: {
         "name": "VENUS",
-        "position": (310, 455),
+        "position": (490, 210),
         "sprite": None
     },
 
     12: {
         "name": "URANUS",
-        "position": (575, 250),
+        "position": (355, 440),
         "sprite": None
     },
 
     13: {
         "name": "NEPTUNE",
-        "position": (625, 330),
+        "position": (490, 440),
         "sprite": None
     },
 
     14: {
         "name": "PLUTO",
-        "position": (655, 420),
+        "position": (625, 440),
         "sprite": None
     }
 }

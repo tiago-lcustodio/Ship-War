@@ -1,9 +1,9 @@
 import pygame
+from rendering.interface_art import menu_backdrop
 
 from settings import (
     SCREEN_WIDTH,
-    SCREEN_HEIGHT,
-    ASSETS_DIR
+    SCREEN_HEIGHT
 )
 
 
@@ -35,49 +35,8 @@ class MenuScene:
         )
 
 
-        path = (
-            ASSETS_DIR
-            / "backgrounds"
-            / "menu_background.png"
-        )
-
-
-        if path.exists():
-
-            image = pygame.image.load(
-                str(path)
-            ).convert()
-
-
-            self.background = (
-                pygame.transform.smoothscale(
-                    image,
-                    (
-                        SCREEN_WIDTH,
-                        SCREEN_HEIGHT
-                    )
-                )
-            )
-
-        else:
-
-            self.background = (
-                pygame.Surface(
-                    (
-                        SCREEN_WIDTH,
-                        SCREEN_HEIGHT
-                    )
-                )
-            )
-
-
-            self.background.fill(
-                (
-                    10,
-                    15,
-                    20
-                )
-            )
+        self.background = menu_backdrop(SCREEN_WIDTH, SCREEN_HEIGHT)
+        self.title_image = self.title_font.render("SHIP WAR", True, (250,225,160))
 
 
         self.options = [
@@ -217,135 +176,19 @@ class MenuScene:
         pass
 
 
-    def draw(
-        self,
-        screen
-    ):
-
-        screen.blit(
-            self.background,
-            (0, 0)
-        )
-
-
-        overlay = pygame.Surface(
-            (
-                SCREEN_WIDTH,
-                SCREEN_HEIGHT
-            ),
-            pygame.SRCALPHA
-        )
-
-
-        overlay.fill(
-            (
-                0,
-                0,
-                0,
-                65
-            )
-        )
-
-
-        screen.blit(
-            overlay,
-            (0, 0)
-        )
-
-
-        title = (
-            self.title_font.render(
-                "SHIP WAR",
-                True,
-                (
-                    250,
-                    225,
-                    160
-                )
-            )
-        )
-
-
-        screen.blit(
-            title,
-            title.get_rect(
-                center=(
-                    SCREEN_WIDTH // 2,
-                    90
-                )
-            )
-        )
-
-
+    def draw(self, screen):
+        screen.blit(self.background, (0,0))
+        screen.blit(self.title_image, self.title_image.get_rect(center=(SCREEN_WIDTH//2,78)))
         self.option_rects.clear()
-
-
-        start_y = 390
-
-
-        for (
-            index,
-            option
-        ) in enumerate(
-            self.options
-        ):
-
-            selected = (
-                index == self.selected
-            )
-
-
-            color = (
-                (
-                    255,
-                    215,
-                    80
-                )
-                if selected
-                else (
-                    235,
-                    230,
-                    210
-                )
-            )
-
-
-            prefix = (
-                "> "
-                if selected
-                else "  "
-            )
-
-
-            text = (
-                self.option_font.render(
-                    prefix + option,
-                    True,
-                    color
-                )
-            )
-
-
-            rect = (
-                text.get_rect(
-                    center=(
-                        SCREEN_WIDTH // 2,
-                        start_y
-                        + index * 60
-                    )
-                )
-            )
-
-
-            self.option_rects.append(
-                rect.inflate(
-                    40,
-                    18
-                )
-            )
-
-
-            screen.blit(
-                text,
-                rect
-            )
+        for index,option in enumerate(self.options):
+            selected=index==self.selected
+            rect=pygame.Rect(210,390+index*60,300,46)
+            self.option_rects.append(rect)
+            pygame.draw.rect(screen,(31,51,63) if selected else (15,27,37),rect,border_radius=5)
+            pygame.draw.rect(screen,(231,190,93) if selected else (62,85,101),rect,2,border_radius=5)
+            color=(255,224,143) if selected else (211,223,225)
+            text=self.option_font.render(option,True,color)
+            screen.blit(text,text.get_rect(center=rect.center))
+            if selected:
+                pygame.draw.polygon(screen,color,[(rect.left+15,rect.centery-6),
+                                    (rect.left+23,rect.centery),(rect.left+15,rect.centery+6)])

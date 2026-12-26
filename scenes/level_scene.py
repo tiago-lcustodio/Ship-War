@@ -3797,7 +3797,8 @@ class LevelScene:
                 .nav_core_parts,
 
                 self.run_progress
-                .nav_chips
+                .nav_chips,
+                remaining=self.config["duration"] - self.level_timer
             )
 
 

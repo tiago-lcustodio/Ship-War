@@ -1,9 +1,10 @@
 import pygame
+from rendering.backgrounds import planetary_background
+from rendering.portraits import nihl_portrait
 
 from settings import (
     SCREEN_WIDTH,
-    SCREEN_HEIGHT,
-    ASSETS_DIR
+    SCREEN_HEIGHT
 )
 
 from game_data import (
@@ -60,45 +61,11 @@ class BriefingScene:
         )
 
 
-        requested = (
-            ASSETS_DIR
-            / "backgrounds"
-            / self.config[
-                "background"
-            ]
-        )
-
-
-        fallback = (
-            ASSETS_DIR
-            / "backgrounds"
-            / "background_01.png"
-        )
-
-
-        path = (
-            requested
-            if requested.exists()
-            else fallback
-        )
-
-
-        image = (
-            pygame.image.load(
-                str(path)
-            ).convert()
-        )
-
-
-        self.background = (
-            pygame.transform.smoothscale(
-                image,
-                (
-                    SCREEN_WIDTH,
-                    SCREEN_HEIGHT
-                )
-            )
-        )
+        self.background = planetary_background(level_number, SCREEN_WIDTH, SCREEN_HEIGHT).copy()
+        overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
+        overlay.fill((4,10,12,205))
+        self.background.blit(overlay,(0,0))
+        self.portrait = nihl_portrait("normal",68)
 
 
         self.launch_rect = pygame.Rect(
@@ -252,32 +219,8 @@ class BriefingScene:
         )
 
 
-        overlay = pygame.Surface(
-            (
-                SCREEN_WIDTH,
-                SCREEN_HEIGHT
-            ),
-            pygame.SRCALPHA
-        )
-
-
-        overlay.fill(
-            (
-                4,
-                10,
-                12,
-                205
-            )
-        )
-
-
-        screen.blit(
-            overlay,
-            (
-                0,
-                0
-            )
-        )
+        screen.blit(self.portrait,(24,32))
+        pygame.draw.line(screen,(80,118,127),(22,123),(698,123),1)
 
 
         title = (
