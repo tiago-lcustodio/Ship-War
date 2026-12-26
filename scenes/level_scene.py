@@ -44,6 +44,7 @@ from entities.pickup import Pickup
 from ui.hud import RetroHUD
 from rendering.ships import ship_surface
 from rendering.enemies import enemy_surface
+from rendering.structures import boss_surface
 from rendering.projectiles import primary_projectile, enemy_projectile
 from rendering.effects import explosion_frames
 from rendering.backgrounds import PROCEDURAL_LEVELS, planetary_background
@@ -220,53 +221,10 @@ class LevelScene:
             )
 
 
-            boss_path = (
-                ASSETS_DIR
-                / "enemies"
-                / boss_config[
-                    "sprite"
-                ]
-            )
-
-
-            if boss_path.exists():
-
-                image = (
-                    pygame.image.load(
-                        str(boss_path)
-                    ).convert_alpha()
-                )
-
-
-            else:
-
-                first_enemy_id = (
-                    self.config[
-                        "enemy_types"
-                    ][0]
-                )
-
-
-                image = (
-                    self.enemy_images[
-                        first_enemy_id
-                    ]
-                )
-
-
-            self.boss_image = (
-                pygame.transform.smoothscale(
-                    image,
-                    (
-                        boss_config[
-                            "width"
-                        ],
-
-                        boss_config[
-                            "height"
-                        ]
-                    )
-                )
+            self.boss_image = boss_surface(
+                boss_config.get("art_style", self.boss_id),
+                boss_config["width"],
+                boss_config["height"]
             )
 
 

@@ -3,6 +3,7 @@ import math
 import random
 from functools import lru_cache
 import pygame
+from rendering.structures import obstacle_surface
 
 
 PROCEDURAL_LEVELS = frozenset(range(1, 15))
@@ -160,6 +161,13 @@ def asteroid_belt(surface, rng):
             if r >= 12:
                 rr = max(2, r//5)
                 wrapped_ellipse(surface, palette[2], (x-rr, y-rr, rr*2, rr))
+
+
+    # Dim wreckage in the asteroid field is scenery, never a hitbox.
+    for x, y, size in ((int(w*.09),int(h*.34),24),(int(w*.91),int(h*.78),30)):
+        prop = obstacle_surface("debris", size).copy()
+        prop.set_alpha(105)
+        wrapped_blit(surface, prop, (x,y))
 
 
 def gas_globe(radius, palette, bands, tilt=0, storm=None):
