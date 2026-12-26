@@ -5,7 +5,7 @@ from functools import lru_cache
 import pygame
 
 
-PROCEDURAL_LEVELS = frozenset(range(1, 7))
+PROCEDURAL_LEVELS = frozenset(range(1, 11))
 
 
 def wrapped_ellipse(surface, color, rect, width=0):
@@ -162,6 +162,129 @@ def asteroid_belt(surface, rng):
                 wrapped_ellipse(surface, palette[2], (x-rr, y-rr, rr*2, rr))
 
 
+def gas_globe(radius, palette, bands, tilt=0, storm=None):
+    """A softly lit procedural sphere with curved atmospheric bands."""
+    radius = max(4, radius)
+    disk = pygame.Surface((2*radius+1, 2*radius+1), pygame.SRCALPHA)
+    c, s = math.cos(tilt), math.sin(tilt)
+    for y in range(2*radius+1):
+        ny = (y-radius)/radius
+        for x in range(2*radius+1):
+            nx = (x-radius)/radius
+            q = nx*nx + ny*ny
+            if q > 1:
+                continue
+            z = math.sqrt(1-q)
+            lon, lat = nx*c + ny*s, -nx*s + ny*c
+            t = (lat + .05*math.sin(8*lon + 2*lat) + .06*(1-z))*bands
+            i = math.floor(t)
+            mix = (1 + math.cos(math.pi*(t-i)))*.5
+            a, b = palette[i % len(palette)], palette[(i+1) % len(palette)]
+            rgb = tuple(a[k]*mix + b[k]*(1-mix) for k in range(3))
+            if storm:
+                sx, sy, rx, ry, color = storm
+                e = ((lon-sx)/rx)**2 + ((lat-sy)/ry)**2
+                if e < 1:
+                    blend = min(1, (1-e)*4) * (.78+.16*math.cos(15*e))
+                    rgb = tuple(rgb[k]*(1-blend) + color[k]*blend for k in range(3))
+            light = .30 + .70*max(0, -.5*nx - .35*ny + .79*z)
+            disk.set_at((x,y), tuple(int(v*light) for v in rgb)+(255,))
+    return disk
+
+
+def ring_half(surface, center, radius, tilt, bands, front):
+    """Draw a half-annulus in perspective; globe covers the far half."""
+    c, s = math.cos(tilt), math.sin(tilt)
+    start = 0 if front else math.pi
+    angles = [start+math.pi*i/64 for i in range(65)]
+    cx, cy = center
+    def arc(r):
+        return [(round(cx+r*(math.cos(a)*c-.37*math.sin(a)*s)),
+                 round(cy+r*(math.cos(a)*s+.37*math.sin(a)*c))) for a in angles]
+    for inner, outer, color in bands:
+        pygame.draw.polygon(surface, color, arc(radius*outer) + arc(radius*inner)[::-1])
+
+
+def jupiter(surface, rng):
+    w,h = surface.get_size()
+    starfield(surface, rng, 190)
+    radius = max(4,int(w*.57))
+    globe = gas_globe(radius, [(148,111,83),(108,72,58),(171,138,108),
+                               (121,89,70),(191,158,126),(105,77,65)], 17, -.14,
+                      (.30,.28,.31,.12,(163,77,53)))
+    surface.blit(globe, globe.get_rect(center=(int(w*.23), int(h*.56))))
+    wrapped_blit(surface, distant_world(int(w*.065),rng), (int(w*.85),int(h*.14)))
+
+
+def saturn(surface, rng):
+    w,h = surface.get_size()
+    starfield(surface,rng,200)
+    center = (int(w*.55),int(h*.49))
+    radius = max(4,int(w*.27))
+    tilt = -.32
+    rings = [(1.22,1.38,(89,77,59)),(1.39,1.67,(123,108,80)),
+             (1.69,1.76,(52,49,47)),(1.77,1.99,(104,93,74)),
+             (2.00,2.12,(71,67,58))]
+    ring_half(surface,center,radius,tilt,rings,False)
+    globe = gas_globe(radius,[(158,134,98),(141,119,87),(163,144,109),
+                             (123,107,82)],10,tilt)
+    surface.blit(globe,globe.get_rect(center=center))
+    ring_half(surface,center,radius,tilt,rings,True)
+
+
+def outer_system(surface, rng):
+    w,h = surface.get_size()
+    starfield(surface,rng,380)
+    # Distant Sun and a faint dust stream, not projectiles.
+    sun = (int(w*.14),int(h*.19))
+    for r,color in [(15,(19,24,36)),(9,(39,42,48)),(4,(108,105,88)),(2,(172,160,117))]:
+        wrapped_ellipse(surface,color,(sun[0]-r,sun[1]-r,2*r,2*r))
+    for _ in range(65):
+        x=rng.randrange(w)
+        y=int(h*(.72-.25*x/max(w,1)))+rng.randint(-35,35)
+        radius=rng.randint(1,5)
+        wrapped_ellipse(surface,rng.choice([(30,36,51),(43,45,57),(56,55,65)]),
+                        (x-radius,y-radius,2*radius,2*radius))
+    wrapped_blit(surface,distant_world(int(w*.17),rng), (int(w*.92),int(h*.68)))
+
+
+def deep_space_station(surface, rng):
+    w,h = surface.get_size()
+    starfield(surface,rng,210)
+    # Original orbital megastructure, a distant backdrop behind the battle.
+    center=(int(w*.23),int(h*.50))
+    radius=max(5,int(w*.34))
+    tilt=-.42
+    bands=[(.93,1.06,(48,55,67)),(.96,1.01,(64,70,79))]
+    ring_half(surface,center,radius,tilt,bands,False)
+    cx,cy=center
+    draw=pygame.draw
+    for angle in (0,math.pi/2,math.pi,3*math.pi/2):
+        a=angle+tilt
+        end=(int(cx+radius*math.cos(a)),int(cy+radius*.37*math.sin(a)))
+        draw.line(surface,(33,41,53),(cx,cy),end,13)
+        draw.line(surface,(63,69,80),(cx,cy),end,3)
+    # Long central docking spine with modular habitation decks.
+    draw.polygon(surface,(38,45,58),[(cx-18,cy-113),(cx+19,cy-113),
+                                     (cx+30,cy+98),(cx-29,cy+98)])
+    for dy in (-92,-57,-22,21,58,89):
+        width=30 if abs(dy)>60 else 43
+        rect=pygame.Rect(cx-width,cy+dy-8,2*width,16)
+        draw.rect(surface,(55,62,76),rect,border_radius=3)
+        draw.rect(surface,(76,81,91),rect,1,border_radius=3)
+        for dx in range(-width+5,width-3,8):
+            draw.rect(surface,(100,107,100),(cx+dx,cy+dy-2,3,2))
+    draw.ellipse(surface,(79,85,97),(cx-25,cy-22,50,44))
+    draw.ellipse(surface,(38,49,67),(cx-18,cy-14,36,29))
+    ring_half(surface,center,radius,tilt,bands,True)
+    for dx,dy in ((105,-104),(115,92)):
+        rect=pygame.Rect(cx+dx-24,cy+dy-6,48,12)
+        draw.rect(surface,(40,51,68),rect)
+        for k in range(rect.left+4,rect.right,6):
+            draw.line(surface,(64,75,89),(k,rect.top),(k,rect.bottom-1))
+        draw.line(surface,(48,54,66),(cx,cy),(cx+dx,cy+dy),2)
+
+
 @lru_cache(maxsize=4)
 def planetary_background(level, width, height):
     if level not in PROCEDURAL_LEVELS:
@@ -221,4 +344,12 @@ def planetary_background(level, width, height):
         mars(s, rng)
     elif level == 6:
         asteroid_belt(s, rng)
+    elif level == 7:
+        jupiter(s, rng)
+    elif level == 8:
+        saturn(s, rng)
+    elif level == 9:
+        outer_system(s, rng)
+    elif level == 10:
+        deep_space_station(s, rng)
     return pygame.transform.smoothscale(s,(width,height))
