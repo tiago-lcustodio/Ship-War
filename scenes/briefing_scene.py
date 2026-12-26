@@ -4,7 +4,8 @@ from rendering.portraits import nihl_portrait
 
 from settings import (
     SCREEN_WIDTH,
-    SCREEN_HEIGHT
+    SCREEN_HEIGHT,
+    SLOW_BACKGROUND_EXTRA_HEIGHT
 )
 
 from game_data import (
@@ -61,7 +62,9 @@ class BriefingScene:
         )
 
 
-        self.background = planetary_background(level_number, SCREEN_WIDTH, SCREEN_HEIGHT).copy()
+        extra = SLOW_BACKGROUND_EXTRA_HEIGHT if self.config["background_mode"] == "slow_scroll" else 0
+        scenery = planetary_background(level_number, SCREEN_WIDTH, SCREEN_HEIGHT + extra)
+        self.background = scenery.subsurface((0,extra,SCREEN_WIDTH,SCREEN_HEIGHT)).copy()
         overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
         overlay.fill((4,10,12,205))
         self.background.blit(overlay,(0,0))

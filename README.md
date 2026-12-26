@@ -3,7 +3,7 @@
 Retrofuturistic vertical shooter with exploration, trade and light RPG elements.
 
 ## Development
-Current version: 0.14.0 (see `VERSION`). Python 3.8+ and Pygame 2.6.1 (Python 3.8–3.12 recommended).
+Current version: 0.15.0 (see `VERSION`). Python 3.8+ and Pygame 2.6.1 (Python 3.8–3.12 recommended).
 
 ```sh
 python -m pip install -r requirements.txt
@@ -16,3 +16,5 @@ Development: `dev`; homologated releases: `main`. See [GDD](docs/GDD.md) and [ba
 All 14 campaign backgrounds are rendered procedurally in Pygame; legacy image assets remain in the repository for compatibility.
 
 Trading posts, merchant portraits and equipment icons use procedural artwork. Boss and obstacle art is ready for future combat content; no new encounters are enabled by this release.
+
+The main menu, map, mission briefings, combat HUD and both ending screens use procedural artwork. Campaign visuals no longer load PNG files. The original 24 PNG assets are retained for historical compatibility; audio assets remain in use.

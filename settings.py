@@ -36,8 +36,7 @@ PLAY_AREA_BOTTOM = (
 # =========================================================
 
 # A largura é a referência.
-# A altura agora é calculada automaticamente
-# pela proporção original do PNG.
+# A altura é calculada pela proporção da arte procedural.
 PLAYER_WIDTH = 82
 
 # Mantido apenas por compatibilidade

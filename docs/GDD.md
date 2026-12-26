@@ -20,7 +20,7 @@ Salvar localmente em JSON versionado, com validação e recuperação de dados; 
 - A.01: auditoria estática (realizada; execução ainda pendente).
 - A.02: consolidar GDD (este documento).
 - A.03: arquitetura, dependências, testes básicos, versionamento e baseline executável.
-- B: renderização, naves, inimigos, projéteis, efeitos, cenários, retratos e HUD.
+- B: renderização, naves, inimigos, projéteis, efeitos, cenários, retratos e HUD (implementação visual concluída em 0.15.0; homologação integral pendente).
 - C: combate, equipamentos, XP, economia, reputação, persistência, mapa e encontros.
 - D: concluir e homologar individualmente as dez fases principais.
 - E: concluir e homologar as quatro fases secretas.

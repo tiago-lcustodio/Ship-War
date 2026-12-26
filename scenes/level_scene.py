@@ -7,7 +7,6 @@ from settings import (
     SCREEN_WIDTH,
     SCREEN_HEIGHT,
     PLAY_AREA_BOTTOM,
-    ASSETS_DIR,
     PLAYER_WIDTH,
     EXPLOSION_SIZE,
     BACKGROUND_SPEED,
@@ -47,7 +46,7 @@ from rendering.enemies import enemy_surface
 from rendering.structures import boss_surface
 from rendering.projectiles import primary_projectile, enemy_projectile
 from rendering.effects import explosion_frames
-from rendering.backgrounds import PROCEDURAL_LEVELS, planetary_background
+from rendering.backgrounds import planetary_background
 
 
 from scenes.level_complete_scene import (
@@ -239,87 +238,16 @@ class LevelScene:
         # BACKGROUND
         # =================================================
 
-        if self.level_number in PROCEDURAL_LEVELS:
-            height = SCREEN_HEIGHT
-            if self.background_mode == "slow_scroll":
-                height += SLOW_BACKGROUND_EXTRA_HEIGHT
-            self.background = planetary_background(self.level_number, SCREEN_WIDTH, height)
-        else:
-            requested = (
-                ASSETS_DIR
-                / "backgrounds"
-                / self.config[
-                    "background"
-                ]
-            )
+        height = SCREEN_HEIGHT
+        if self.background_mode == "slow_scroll":
+            height += SLOW_BACKGROUND_EXTRA_HEIGHT
+        self.background = planetary_background(self.level_number, SCREEN_WIDTH, height)
 
-
-            fallback = (
-                ASSETS_DIR
-                / "backgrounds"
-                / "background_01.png"
-            )
-
-
-            path = (
-                requested
-                if requested.exists()
-                else fallback
-            )
-
-
-            raw_background = (
-                pygame.image.load(
-                    str(path)
-                ).convert()
-            )
-
-
-            if (
-                self.background_mode
-                == "scroll"
-            ):
-
-                self.background = (
-                    pygame.transform.smoothscale(
-                        raw_background,
-                        (
-                            SCREEN_WIDTH,
-                            SCREEN_HEIGHT
-                        )
-                    )
-                )
-
-
-            elif (
-                self.background_mode
-                == "slow_scroll"
-            ):
-
-                self.background = (
-                    pygame.transform.smoothscale(
-                        raw_background,
-                        (
-                            SCREEN_WIDTH,
-
-                            SCREEN_HEIGHT
-                            + SLOW_BACKGROUND_EXTRA_HEIGHT
-                        )
-                    )
-                )
-
-
-            else:
-
-                self.background = (
-                    pygame.transform.smoothscale(
-                        raw_background,
-                        (
-                            SCREEN_WIDTH,
-                            SCREEN_HEIGHT
-                        )
-                    )
-                )
+        # Reuse frame buffers rather than allocating full-screen surfaces each frame.
+        self.world_surface = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT))
+        self.pause_overlay = pygame.Surface((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SRCALPHA)
+        self.pause_overlay.fill((0,0,0,180))
+        self.terminal_surface = pygame.Surface((SCREEN_WIDTH-80,210), pygame.SRCALPHA)
 
 
     # =====================================================
@@ -3344,32 +3272,7 @@ class LevelScene:
         screen
     ):
 
-        overlay = pygame.Surface(
-            (
-                SCREEN_WIDTH,
-                SCREEN_HEIGHT
-            ),
-            pygame.SRCALPHA
-        )
-
-
-        overlay.fill(
-            (
-                0,
-                0,
-                0,
-                180
-            )
-        )
-
-
-        screen.blit(
-            overlay,
-            (
-                0,
-                0
-            )
-        )
+        screen.blit(self.pause_overlay,(0,0))
 
 
         pause = (
@@ -3488,14 +3391,7 @@ class LevelScene:
         screen
     ):
 
-        terminal = pygame.Surface(
-            (
-                SCREEN_WIDTH - 80,
-                210
-            ),
-            pygame.SRCALPHA
-        )
-
+        terminal = self.terminal_surface
 
         terminal.fill(
             (
@@ -3609,12 +3505,8 @@ class LevelScene:
         screen
     ):
 
-        world = pygame.Surface(
-            (
-                SCREEN_WIDTH,
-                SCREEN_HEIGHT
-            )
-        )
+        world = self.world_surface
+        world.fill((0,0,0))
 
 
         self.draw_background(

@@ -13,6 +13,7 @@ class RetroHUD:
         self.font=pygame.font.SysFont("couriernew",14,bold=True)
         self.small_font=pygame.font.SysFont("couriernew",12,bold=True)
         self.tiny_font=pygame.font.SysFont("couriernew",10,bold=True)
+        self._text = lru_cache(maxsize=160)(self._render_text)
         self.portraits={state:nihl_portrait(state,72) for state in
                         ("normal","focused","hit","wounded","critical")}
         self.top=pygame.Surface((SCREEN_WIDTH,34),pygame.SRCALPHA)
@@ -30,8 +31,7 @@ class RetroHUD:
     def special_suffix(self,config):
         return " *" if config.get("special",False) else ""
 
-    @lru_cache(maxsize=256)
-    def _text(self,style,text,color):
+    def _render_text(self,style,text,color):
         return getattr(self,style).render(text,True,color)
 
     def label(self,screen,text,color,x,y,style="small_font",max_width=None,right=False):
