@@ -5,7 +5,7 @@ from functools import lru_cache
 import pygame
 
 
-PROCEDURAL_LEVELS = frozenset(range(1, 11))
+PROCEDURAL_LEVELS = frozenset(range(1, 15))
 
 
 def wrapped_ellipse(surface, color, rect, width=0):
@@ -285,6 +285,88 @@ def deep_space_station(surface, rng):
         draw.line(surface,(48,54,66),(cx,cy),(cx+dx,cy+dy),2)
 
 
+def venus(surface, rng):
+    w,h = surface.get_size()
+    # Seen from within the dense cloud deck. All filaments repeat vertically.
+    surface.fill((75,54,32))
+    for y in range(h):
+        for x in range(w):
+            phase=2*math.pi*y/h
+            wave=math.sin(x/max(1,w)*13 + 2.4*math.sin(phase))
+            fine=math.sin(x/max(1,w)*29 - 1.7*math.cos(2*phase))
+            t=(wave+1)*.5*.7+(fine+1)*.5*.3
+            surface.set_at((x,y),(int(81+39*t),int(57+31*t), int(35+17*t)))
+    for _ in range(110):
+        x,y=rng.randrange(w),rng.randrange(h)
+        width=rng.randint(22,88)
+        height=rng.randint(3,13)
+        wrapped_ellipse(surface,rng.choice([(109,83,46),(98,73,42),(127,99,57)]),
+                        (x-width//2,y-height//2,width,height))
+    # A few low-contrast translucent-looking cloud streaks, spaced vertically.
+    for k in range(9):
+        y0=int(h*k/9)
+        points=[(x,y0+int(9*math.sin(x/max(1,w)*5+k))) for x in range(w+1)]
+        for offset in (-h,0,h):
+            pygame.draw.lines(surface,(130,101,59),False,
+                              [(x,y+offset) for x,y in points],2)
+
+
+def uranus(surface, rng):
+    w,h=surface.get_size()
+    starfield(surface,rng,190)
+    center=(int(w*.57),int(h*.49))
+    radius=max(4,int(w*.32))
+    tilt=1.27
+    rings=[(1.24,1.28,(52,72,82)),(1.39,1.43,(80,99,105)),
+           (1.54,1.59,(47,68,79)),(1.69,1.72,(54,73,82))]
+    ring_half(surface,center,radius,tilt,rings,False)
+    globe=gas_globe(radius,[(89,149,154),(100,158,160),(94,151,155),
+                           (81,139,147)],7,tilt)
+    surface.blit(globe,globe.get_rect(center=center))
+    ring_half(surface,center,radius,tilt,rings,True)
+    wrapped_blit(surface,distant_world(int(w*.035),rng),(int(w*.12),int(h*.79)))
+
+
+def neptune(surface, rng):
+    w,h=surface.get_size()
+    starfield(surface,rng,220)
+    radius=max(4,int(w*.46))
+    globe=gas_globe(radius,[(64,101,159),(55,84,141),(76,116,168),
+                            (49,77,134),(91,128,177)],15,-.26,
+                    (-.23,-.16,.32,.17,(27,42,93)))
+    surface.blit(globe,globe.get_rect(center=(int(w*.72),int(h*.55))))
+    wrapped_blit(surface,distant_world(int(w*.065),rng),(int(w*.17),int(h*.18)))
+
+
+def pluto(surface, rng):
+    w,h=surface.get_size()
+    starfield(surface,rng,280)
+    r=max(4,int(w*.38))
+    size=2*r+1
+    disk=pygame.Surface((size,size),pygame.SRCALPHA)
+    # Broad pale ice region inspired by Pluto's heart-shaped plain.
+    for y in range(size):
+        ny=(y-r)/r
+        for x in range(size):
+            nx=(x-r)/r
+            q=nx*nx+ny*ny
+            if q>1:
+                continue
+            z=math.sqrt(1-q)
+            a=math.sin(16*nx+3*math.cos(9*ny))*math.cos(13*ny)
+            b=math.sin(25*ny+7*nx)*.5
+            ice=min(((nx+.20)/.36)**2+((ny+.20)/.28)**2,
+                    ((nx-.16)/.34)**2+((ny+.17)/.31)**2,
+                    ((nx+.015)/.35)**2+((ny-.14)/.39)**2)
+            frost=max(0,min(1,(1.1-ice+ .15*a)*3))
+            rgb=(95+28*a+13*b,76+21*a+9*b,72+16*a+7*b)
+            color=tuple(rgb[k]*(1-frost)+(168,157,145)[k]*frost for k in range(3))
+            light=.32+.68*max(0,-.55*nx-.3*ny+.78*z)
+            disk.set_at((x,y),tuple(max(0,int(v*light)) for v in color)+(255,))
+    wrapped_blit(surface,disk,(int(w*.35),int(h*.58)))
+    wrapped_blit(surface,distant_world(int(w*.13),rng),(int(w*.80),int(h*.19)))
+
+
 @lru_cache(maxsize=4)
 def planetary_background(level, width, height):
     if level not in PROCEDURAL_LEVELS:
@@ -352,4 +434,12 @@ def planetary_background(level, width, height):
         outer_system(s, rng)
     elif level == 10:
         deep_space_station(s, rng)
+    elif level == 11:
+        venus(s, rng)
+    elif level == 12:
+        uranus(s, rng)
+    elif level == 13:
+        neptune(s, rng)
+    elif level == 14:
+        pluto(s, rng)
     return pygame.transform.smoothscale(s,(width,height))

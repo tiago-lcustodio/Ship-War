@@ -7,7 +7,7 @@ from settings import SCREEN_WIDTH, SCREEN_HEIGHT, SLOW_BACKGROUND_EXTRA_HEIGHT
 
 class BackgroundTests(unittest.TestCase):
     def test_planetary_backgrounds(self):
-        self.assertEqual(PROCEDURAL_LEVELS, frozenset(range(1, 11)))
+        self.assertEqual(PROCEDURAL_LEVELS, frozenset(LEVELS))
         images = []
         for level in sorted(PROCEDURAL_LEVELS):
             height = SCREEN_HEIGHT
@@ -17,10 +17,10 @@ class BackgroundTests(unittest.TestCase):
             self.assertEqual(image.get_size(), (SCREEN_WIDTH, height))
             self.assertIs(image, planetary_background(level, SCREEN_WIDTH, height))
             images.append(pygame.image.tostring(image, "RGB"))
-        self.assertEqual(len(set(images)), 10)
+        self.assertEqual(len(set(images)), len(LEVELS))
 
     def test_reproducible_after_cache_clear(self):
-        for level in range(4, 11):
+        for level in range(4, 15):
             original = pygame.image.tostring(planetary_background(level, 320, 240), "RGB")
             planetary_background.cache_clear()
             regenerated = pygame.image.tostring(planetary_background(level, 320, 240), "RGB")
@@ -33,6 +33,6 @@ class BackgroundTests(unittest.TestCase):
         self.assertEqual(surface.get_at((10, 0))[:3], (255, 255, 255))
         self.assertEqual(surface.get_at((10, 19))[:3], (255, 255, 255))
 
-    def test_unconverted_level_rejected(self):
+    def test_invalid_level_rejected(self):
         with self.assertRaises(ValueError):
-            planetary_background(11, 720, 680)
+            planetary_background(15, 720, 680)
