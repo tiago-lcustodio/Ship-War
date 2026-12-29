@@ -2,6 +2,9 @@
 
 Retrofuturistic vertical shooter with exploration, trade and light RPG elements.
 
+<img width="713" height="671" alt="image" src="https://github.com/user-attachments/assets/da6c6ead-83c1-4cee-88cd-bbb4163093b1" />
+
+
 ## Development
 Current version: 0.15.0 (see `VERSION`). Python 3.8+ and Pygame 2.6.1 (Python 3.8–3.12 recommended).
 
