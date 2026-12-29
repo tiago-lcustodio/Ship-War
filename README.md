@@ -21,3 +21,6 @@ All 14 campaign backgrounds are rendered procedurally in Pygame; legacy image as
 Trading posts, merchant portraits and equipment icons use procedural artwork. Boss and obstacle art is ready for future combat content; no new encounters are enabled by this release.
 
 The main menu, map, mission briefings, combat HUD and both ending screens use procedural artwork. Campaign visuals no longer load PNG files. The original 24 PNG assets are retained for historical compatibility; audio assets remain in use.
+
+<img width="719" height="673" alt="image" src="https://github.com/user-attachments/assets/99b5240d-8016-4d7d-a6c2-6158677f3716" />
+
