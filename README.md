@@ -18,7 +18,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_windows.ps1
 The finished installer is written to `dist-installer/`.
 
 ## Development
-Current version: 1.0.3 (source homologation) (see `VERSION`). Python 3.8+ and Pygame 2.6.1 (Python 3.8–3.12 recommended).
+Current version: 1.0.3 (homologated release) (see `VERSION`). Python 3.8+ and Pygame 2.6.1 (Python 3.8–3.12 recommended).
 
 ```sh
 python -m pip install -r requirements.txt
@@ -49,4 +49,4 @@ The score now has four contrasting eight-bar movements per context, with seven i
 
 ## 1.0.3 — Audio performance
 
-The score and sound effects are unchanged from 1.0.2. On the first source launch the game prepares the 38 introductions in a responsive progress screen and remembers them locally; every subsequent launch reuses them. Full movements render in a separate spawned process, not a Python thread in the game process. Briefings and the map predict/preload the next cue; the versioned on-disk movement cache is bounded to 256 MiB (introductions retained separately). No new dependencies. See [Audio architecture](docs/AUDIO_ARCHITECTURE.md). Installer publishing remains manual pending homologation.
+The score and sound effects are unchanged from 1.0.2. On the first source launch the game prepares the 38 introductions in a responsive progress screen and remembers them locally; every subsequent launch reuses them. Full movements render in a separate spawned process, not a Python thread in the game process. Briefings and the map predict/preload the next cue; the versioned on-disk movement cache is bounded to 256 MiB (introductions retained separately). No new dependencies. See [Audio architecture](docs/AUDIO_ARCHITECTURE.md). The game and audio performance are homologated. The Windows release includes pre-rendered introductions and first movements; additional movements are rendered in a separate process and cached locally. Installer builds are published on main when the release workflow or version changes, or by manual dispatch.

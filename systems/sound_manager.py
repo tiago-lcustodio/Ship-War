@@ -258,10 +258,19 @@ class SoundManager:
                 sounds=[pygame.mixer.Sound(str(self.audio_dir/key/'0'/(layer+'.wav'))) for layer in LAYERS]
                 durations=[s.get_length() for s in sounds]
                 if min(durations)<5 or max(durations)-min(durations)>.01: return False
-                if not read_preview(self.audio_dir,self.cache_dir,key): return False
+                if not read_preview(self.audio_dir,self.audio_dir,key): return False
             sounds=[pygame.mixer.Sound(str(self.audio_dir/"menu"/"0"/(layer+".wav"))) for layer in LAYERS]
             self._remember(("menu",0),sounds)
             self.set_context("menu",.48)
             self._start("menu",0,sounds)
-            return self.keys[self.active]=="menu" and all(ch.get_busy() for ch in self.banks[self.active])
-        except (pygame.error,OSError): return False
+            if self.keys[self.active]!="menu" or not all(ch.get_busy() for ch in self.banks[self.active]): return False
+            # Verify the frozen Windows executable can spawn its isolated audio
+            # worker, not just decode packaged stems in the parent process.
+            worker=self._executor()
+            if worker is None: return False
+            data=worker.submit(render_job,self.audio_dir,self.cache_dir,"menu",1).result(timeout=30)
+            movement=[pygame.mixer.Sound(file=io.BytesIO(b)) for b in data]
+            return len(movement)==len(LAYERS) and all(s.get_length()>5 for s in movement)
+        except Exception as exc:
+            logging.warning("Packaged audio smoke test failed: %s",exc)
+            return False
