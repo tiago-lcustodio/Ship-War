@@ -26,7 +26,7 @@ $env:SDL_AUDIODRIVER = "dummy"
 Invoke-Checked $py @("-m","unittest","discover","-s","tests","-v")
 Invoke-Checked $py @("tools/generate_icon.py","build/ship-war.ico")
 Invoke-Checked $py @("tools/generate_audio.py","build/audio")
-$buildArgs = @("-m","PyInstaller","--noconfirm","--clean","--onedir","--windowed","--name","Ship War","--icon","build/ship-war.ico","--add-data","VERSION:.", "--add-data", "build/audio/score-v2:audio/score-v2", "main.py")
+$buildArgs = @("-m","PyInstaller","--noconfirm","--clean","--onedir","--windowed","--name","Ship War","--icon","build/ship-war.ico","--add-data","VERSION:.", "--add-data", "build/audio/score-v2:audio/score-v2", "--add-data", "assets/branding:assets/branding", "main.py")
 if (Test-Path "assets/sounds") { $buildArgs = @($buildArgs[0..($buildArgs.Length-2)]) + @("--add-data","assets/sounds:assets/sounds","main.py") }
 Invoke-Checked $py $buildArgs
 function Test-GameExe {

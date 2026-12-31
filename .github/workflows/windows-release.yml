@@ -49,6 +49,6 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $installer --clobber
           } else {
-            gh release create $tag $installer --target '${{ github.sha }}' --title "Ship War $version" --notes "Windows 10/11 x64 installer. Final homologated build: 38 original context-specific tracks, seven synchronized music layers, 56 sound effects, process-isolated rendering, persistent audio cache, Nihl icon, game and required runtime; no separate Python installation. This unsigned installer may show a Windows publisher warning."
+            gh release create $tag $installer --target '${{ github.sha }}' --title "Ship War $version" --notes "Windows 10/11 x64 installer. Final homologated build: TLC Software studio opening, 38 original context-specific tracks, seven synchronized music layers, 56 sound effects, process-isolated rendering, persistent audio cache, Nihl icon, game and required runtime; no separate Python installation. This unsigned installer may show a Windows publisher warning."
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -6,6 +6,7 @@ if __name__ == "__main__":
     multiprocessing.freeze_support()
 import pygame
 from rendering.app_icon import app_icon
+from rendering.opening import Opening, TITLE_AT, play_opening
 
 from settings import (
     SCREEN_WIDTH,
@@ -63,8 +64,7 @@ def prepare_soundtrack(game,screen):
     while game.running and not future.done():
         for event in pygame.event.get():
             if event.type==pygame.QUIT: game.running=False
-        game.draw()
-        shade=pygame.Surface(screen.get_size(),pygame.SRCALPHA); shade.fill((4,10,18,220)); screen.blit(shade,(0,0))
+        screen.fill((4,10,18))
         n=game.sound.preview_ready_count(); total=len(TRACKS)
         title=font.render('PREPARING SOUNDTRACK',True,(250,225,160))
         screen.blit(title,title.get_rect(center=(SCREEN_WIDTH//2,SCREEN_HEIGHT//2-65)))
@@ -114,6 +114,9 @@ def main(smoke_test=False):
 
 
     if smoke_test:
+        opening=Opening(screen.get_size())
+        opening.draw(screen,1.0)
+        opening.draw(screen,TITLE_AT+.1)
         game.draw()
         pygame.display.flip()
         if getattr(sys, "frozen", False) and not game.sound.verify_packaged_audio():
@@ -125,7 +128,9 @@ def main(smoke_test=False):
         return
 
     prepare_soundtrack(game,screen)
-    clock.tick()  # exclude startup warmup from simulation time
+    if game.running:
+        game.running=play_opening(screen)
+    clock.tick()  # exclude startup warmup and opening from simulation time
 
     while game.running:
 
