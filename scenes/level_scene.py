@@ -1490,6 +1490,7 @@ class LevelScene:
                 enemy.kill()
 
 
+        self.sound.play("boss_warning")
         self.boss_threat_text = (
             boss_config[
                 "threat"
@@ -2641,6 +2642,7 @@ class LevelScene:
         }
 
 
+        self.sound.play("level_complete")
         self.game.change_scene(
 
             LevelCompleteScene(

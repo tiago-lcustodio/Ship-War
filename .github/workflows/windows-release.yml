@@ -5,6 +5,11 @@ on:
     paths:
       - VERSION
       - main.py
+      - game.py
+      - systems/**
+      - scenes/**
+      - tools/generate_audio.py
+      - tests/**
       - rendering/app_icon.py
       - installer/**
       - tools/build_windows.ps1
@@ -55,6 +60,6 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag $installer --clobber
           } else {
-            gh release create $tag $installer --target '${{ github.sha }}' --title "Ship War $version" --notes "Windows 10/11 x64 installer. Includes the game and required runtime; no separate Python installation. This unsigned installer may show a Windows publisher warning."
+            gh release create $tag $installer --target '${{ github.sha }}' --title "Ship War $version" --notes "Windows 10/11 x64 installer. Includes the original layered soundtrack, sound effects, Nihl icon, game and required runtime; no separate Python installation. This unsigned installer may show a Windows publisher warning."
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

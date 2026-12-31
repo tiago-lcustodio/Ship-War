@@ -249,6 +249,7 @@ class MapScene:
         )
 
         self.moving = True
+        self.game.sound.play("travel")
 
 
     def arrive(self):

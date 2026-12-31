@@ -508,6 +508,7 @@ class MarketScene:
                 "ALREADY OWNED"
             )
 
+            self.game.sound.play("error")
             return
 
 
@@ -535,6 +536,7 @@ class MarketScene:
             self.message = (
                 "NOT ENOUGH CREDITS"
             )
+            self.game.sound.play("error")
 
             return
 
@@ -699,6 +701,8 @@ class MarketScene:
                 "SHIP ACQUIRED + EQUIPPED"
             )
 
+
+        self.game.sound.play("purchase")
 
     # =====================================================
     # EVENTS

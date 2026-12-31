@@ -1,3 +1,4 @@
+import pygame
 from password_system import GameProgress
 
 from game_data import LEVELS
@@ -5,6 +6,7 @@ from game_data import LEVELS
 from systems.sound_manager import SoundManager
 
 from scenes.menu_scene import MenuScene
+from scenes.audio_scene import AudioScene
 from scenes.password_scene import PasswordScene
 from scenes.briefing_scene import BriefingScene
 from scenes.level_scene import LevelScene
@@ -39,6 +41,7 @@ class Game:
     def change_scene(self, scene):
 
         self.current_scene = scene
+        self._update_audio_context()
 
 
     # =====================================================
@@ -55,6 +58,9 @@ class Game:
     # =====================================================
     # NEW GAME
     # =====================================================
+
+    def show_audio(self):
+        self.change_scene(AudioScene(self))
 
     def new_game(self):
 
@@ -291,12 +297,43 @@ class Game:
 
     def handle_event(self, event):
 
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_F10:
+            self.sound.toggle_mute()
+            return
         if self.current_scene:
-
+            previous = self.current_scene
+            selection = getattr(previous, "selected", None)
             self.current_scene.handle_event(
                 event
             )
+            if previous is not self.current_scene and not isinstance(self.current_scene, LevelScene):
+                self.sound.play("confirm")
+            elif selection is not None and selection != getattr(previous, "selected", None):
+                self.sound.play("select")
 
+    def _update_audio_context(self):
+        scene = self.current_scene
+        if scene is None: return
+        name = type(scene).__name__
+        if name == "LevelScene":
+            boss = scene.boss_spawned and not scene.boss_defeated
+            progress = min(1., scene.level_timer/max(1.,scene.config["duration"]))
+            intensity = .4 + .5*progress
+            if scene.paused: intensity = .12
+            if boss: intensity = 1. if not scene.paused else .12
+            key = "boss" if boss else f"level_{scene.level_number}"
+            if scene.state == "dying": key, intensity = "defeat", .12
+        else:
+            key, intensity = {
+                "MenuScene": ("menu",.48), "AudioScene": ("menu",.48),
+                "PasswordScene": ("menu",.22), "MapScene": ("map",.25),
+                "BriefingScene": ("briefing",.20), "MarketScene": ("market",.40),
+                "LoadoutScene": ("market",.22), "GameOverScene": ("defeat",.12),
+                "LevelCompleteScene": ("victory",.48), "EndingChoiceScene": ("briefing",.20),
+                "EndingScene": ("ending_leave" if getattr(scene,"ending_type",None)=="leave" else "ending_stay",.30),
+            }.get(name,("map",.20))
+            if name == "MapScene" and scene.moving: intensity=.55
+        self.sound.set_context(key,intensity)
 
     def update(self, dt):
 
@@ -305,6 +342,8 @@ class Game:
             self.current_scene.update(
                 dt
             )
+        self._update_audio_context()
+        self.sound.update(dt)
 
 
     def draw(self):

@@ -18,7 +18,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_windows.ps1
 The finished installer is written to `dist-installer/`.
 
 ## Development
-Current version: 1.0.0 (see `VERSION`). Python 3.8+ and Pygame 2.6.1 (Python 3.8–3.12 recommended).
+Current version: 1.0.1 (see `VERSION`). Python 3.8+ and Pygame 2.6.1 (Python 3.8–3.12 recommended).
 
 ```sh
 python -m pip install -r requirements.txt
@@ -32,9 +32,13 @@ All 14 campaign backgrounds are rendered procedurally in Pygame; legacy image as
 
 Trading posts, merchant portraits and equipment icons use procedural artwork. Boss and obstacle art is ready for future combat content; no new encounters are enabled by this release.
 
-The main menu, map, mission briefings, combat HUD and both ending screens use procedural artwork. Campaign visuals no longer load PNG files. The original 24 PNG assets are retained for historical compatibility; audio remains optional.
+The main menu, map, mission briefings, combat HUD and both ending screens use procedural artwork. Campaign visuals no longer load PNG files. The original 24 PNG assets are retained for historical compatibility; audio is now generated procedurally and packaged in the Windows installer.
 
 <img width="719" height="673" alt="image" src="https://github.com/user-attachments/assets/99b5240d-8016-4d7d-a6c2-6158677f3716" />
 
 
 Version 1.0.0 packages the homologated 0.15.0 gameplay. Further RPG, boss encounters and campaign expansions remain future work, not features of this release.
+
+## 1.0.1 — Audio update
+
+Original procedural score: 14 planet-specific tracks and nine additional context cues (menu, map, market, briefing, boss, victory, defeat and both endings). Five synchronized stems combine pads, bass, drums, arpeggios, melody and brass/string accents; crossfades and combat intensity change the mix. Menu **AUDIO** adjusts music and effects independently; F10 toggles mute globally. Preferences persist locally. Nihl’s face replaces the saucer icon in the window, executable and installer. Gameplay remains unchanged.

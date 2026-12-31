@@ -58,6 +58,7 @@ def main(smoke_test=False):
         except (OSError, AttributeError):
             pass
 
+    pygame.mixer.pre_init(22050, -16, 1, 512)
     pygame.init()
     pygame.display.set_icon(app_icon(64))
 
@@ -84,6 +85,11 @@ def main(smoke_test=False):
     if smoke_test:
         game.draw()
         pygame.display.flip()
+        if getattr(sys, "frozen", False) and not game.sound.verify_packaged_audio():
+            game.sound.close()
+            pygame.quit()
+            raise SystemExit(1)
+        game.sound.close()
         pygame.quit()
         return
 
@@ -132,6 +138,7 @@ def main(smoke_test=False):
         pygame.display.flip()
 
 
+    game.sound.close()
     pygame.quit()
 
 

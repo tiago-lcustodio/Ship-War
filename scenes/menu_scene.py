@@ -45,6 +45,8 @@ class MenuScene:
 
             "PASSWORD",
 
+            "AUDIO",
+
             "QUIT"
         ]
 
@@ -75,6 +77,9 @@ class MenuScene:
 
             self.game.show_password_screen()
 
+
+        elif option == "AUDIO":
+            self.game.show_audio()
 
         elif option == "QUIT":
 
