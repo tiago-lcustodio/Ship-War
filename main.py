@@ -1,4 +1,9 @@
 import sys
+import multiprocessing
+
+# Required for spawned audio workers in PyInstaller/Windows.
+if __name__ == "__main__":
+    multiprocessing.freeze_support()
 import pygame
 from rendering.app_icon import app_icon
 
@@ -10,6 +15,7 @@ from settings import (
 )
 
 from game import Game
+from systems.music import TRACKS
 
 
 def normalize_event(event):
@@ -46,6 +52,31 @@ def normalize_event(event):
         )
 
     return event
+
+
+def prepare_soundtrack(game,screen):
+    """First source launch: responsive loading screen, no audio synthesis here."""
+    future=game.sound.begin_warmup()
+    if future is None: return
+    clock=pygame.time.Clock(); font=pygame.font.SysFont('couriernew',23,bold=True)
+    small=pygame.font.SysFont('couriernew',16)
+    while game.running and not future.done():
+        for event in pygame.event.get():
+            if event.type==pygame.QUIT: game.running=False
+        game.draw()
+        shade=pygame.Surface(screen.get_size(),pygame.SRCALPHA); shade.fill((4,10,18,220)); screen.blit(shade,(0,0))
+        n=game.sound.preview_ready_count(); total=len(TRACKS)
+        title=font.render('PREPARING SOUNDTRACK',True,(250,225,160))
+        screen.blit(title,title.get_rect(center=(SCREEN_WIDTH//2,SCREEN_HEIGHT//2-65)))
+        rect=pygame.Rect(110,SCREEN_HEIGHT//2-20,SCREEN_WIDTH-220,18)
+        pygame.draw.rect(screen,(44,66,78),rect,border_radius=5)
+        if n: pygame.draw.rect(screen,(242,200,102),(rect.x,rect.y,round(rect.w*n/total),rect.h),border_radius=5)
+        detail=small.render(f'{n}/{total}  •  First launch only',True,(190,211,219))
+        screen.blit(detail,detail.get_rect(center=(SCREEN_WIDTH//2,SCREEN_HEIGHT//2+28)))
+        pygame.display.flip(); clock.tick(30)
+    if future.done():
+        try: future.result()
+        except Exception: pass  # source fallback remains non-blocking
 
 
 def main(smoke_test=False):
@@ -93,14 +124,15 @@ def main(smoke_test=False):
         pygame.quit()
         return
 
+    prepare_soundtrack(game,screen)
+    clock.tick()  # exclude startup warmup from simulation time
+
     while game.running:
 
         dt = (
             clock.tick(FPS)
             / 1000.0
         )
-        # Synchronous one-bar source preview must not advance gameplay timers.
-        dt = max(0.0, dt - game.sound.consume_blocked_time())
 
 
         for event in (

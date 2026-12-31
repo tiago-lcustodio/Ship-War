@@ -340,6 +340,16 @@ class Game:
             }.get(name,("map",.20))
             if name == "MapScene" and scene.moving: intensity=.55
         self.sound.set_context(key,intensity)
+        # One likely destination only; current cue always has priority.
+        predicted=None
+        if name=="BriefingScene": predicted=f"level_{scene.level_number}"
+        elif name=="MapScene":
+            target=getattr(scene,"selected_location",None)
+            if target in LEVELS: predicted=f"level_{target}"
+        elif name=="MenuScene": predicted="briefing"
+        elif name in ("MarketScene","LoadoutScene","LevelCompleteScene","PasswordScene"): predicted="map"
+        elif name=="LevelScene" and scene.paused: predicted=f"level_{scene.level_number}"
+        self.sound.prefetch(predicted)
 
     def update(self, dt):
 

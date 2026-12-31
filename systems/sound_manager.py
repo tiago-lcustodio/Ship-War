@@ -5,12 +5,16 @@ import logging
 import math
 import os
 import time
+import tempfile
+import uuid
 from collections import OrderedDict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
+import multiprocessing
 from pathlib import Path
 import pygame
 from settings import BASE_DIR
-from systems.music import LAYERS, RATE, TRACKS, SECTIONS, SCORE_REVISION, render_wavs
+from systems.music import LAYERS, RATE, TRACKS, SECTIONS, SCORE_REVISION
+from systems.score_cache import (read_preview, prepare_previews, ready_preview_count, render_job)
 
 
 def preferences_path():
@@ -22,19 +26,22 @@ from systems.sound_effects import EFFECTS, effect
 
 
 class SoundManager:
-    def __init__(self, prefs=None, audio_dir=None):
+    def __init__(self, prefs=None, audio_dir=None, cache_dir=None):
         self.enabled=False; self.sounds={}; self.preferences=Path(prefs) if prefs else preferences_path()
         self.audio_dir=Path(audio_dir) if audio_dir else BASE_DIR/'audio'
         if not self.audio_dir.exists() and (BASE_DIR/'build'/'audio').is_dir():
             self.audio_dir=BASE_DIR/'build'/'audio'
         self.audio_dir=self.audio_dir/SCORE_REVISION
+        self.cache_dir=(Path(cache_dir) if cache_dir else self.preferences.parent/'music-cache')/SCORE_REVISION
         self.music_volume=.55; self.effects_volume=.75; self.muted=False
         self._load_preferences()
         self.banks=[]; self.keys=[None,None]; self.gains=[0.,0.]; self.active=0
         self.desired=None; self.intensity=0.; self.layer_mix=[.8,.72,.4,.4,.72,.45,.05]
         self.sections=[None,None]; self.deadlines=[0.,0.]; self.fade=[.65,.65]
-        self.blocked_time=0.; self.music_channels=2*len(LAYERS)
-        self.cache=OrderedDict(); self.pending=None; self.worker=None; self.failed=set()
+        self.music_channels=2*len(LAYERS)
+        self.cache=OrderedDict(); self.intros=OrderedDict(); self.pending=None; self.worker=None; self.failed=set()
+        self.predicted=None; self.warmup=None; self.worker_unavailable=False
+        self.cancel_file=Path(tempfile.gettempdir())/('ship-war-warmup-'+uuid.uuid4().hex)
         self.last_play={}
         try:
             if not pygame.mixer.get_init(): pygame.mixer.init(RATE,-16,1,512)
@@ -92,35 +99,68 @@ class SoundManager:
         if key in TRACKS:
             self.desired=key; self.intensity=max(0.,min(1.,intensity))
 
+    def _executor(self):
+        if self.worker_unavailable: return None
+        if self.worker is None:
+            try:
+                # Spawn, rather than fork, is safe with an initialized SDL mixer
+                # and behaves identically under Windows/VS Code and Linux.
+                self.worker=ProcessPoolExecutor(max_workers=1,mp_context=multiprocessing.get_context('spawn'))
+            except (OSError,RuntimeError) as exc:
+                self.worker_unavailable=True; logging.warning('Music worker unavailable: %s',exc)
+        return self.worker
+
+    def begin_warmup(self):
+        if not self.enabled: return None
+        if self.preview_ready_count()==len(TRACKS): return None
+        worker=self._executor()
+        if worker is not None:
+            try: self.warmup=worker.submit(prepare_previews,self.audio_dir,self.cache_dir,self.cancel_file)
+            except (OSError,RuntimeError) as exc: logging.warning('Preview warmup unavailable: %s',exc)
+        return self.warmup
+
+    def preview_ready_count(self):
+        return ready_preview_count(self.audio_dir,self.cache_dir)
+
+    def prefetch(self,key):
+        # One replaceable prediction; hovering over ten map nodes never queues
+        # ten irrelevant jobs ahead of the actual destination.
+        self.predicted=key if key in TRACKS else None
+
+    def _cached(self,identity):
+        cache=self.intros if identity[1]==-1 else self.cache
+        if identity in cache:
+            cache.move_to_end(identity); return cache[identity]
+        return None
+
+    def _schedule(self,key,section):
+        identity=(key,section)
+        if self.pending is not None or identity in self.failed or self._cached(identity) is not None: return
+        worker=self._executor()
+        if worker is not None:
+            try: self.pending=(identity,worker.submit(render_job,self.audio_dir,self.cache_dir,key,section))
+            except (OSError,RuntimeError) as exc:
+                self.failed.add(identity); logging.warning('Music job unavailable: %s',exc)
+
     def _load_track(self,key,section):
         identity=(key,section)
-        if identity in self.cache:
-            self.cache.move_to_end(identity); return self.cache[identity]
-        paths=[self.audio_dir/key/str(section)/(layer+'.wav') for layer in LAYERS]
-        if all(p.is_file() for p in paths):
-            try: return self._remember(identity,[pygame.mixer.Sound(str(p)) for p in paths])
-            except (pygame.error,OSError): pass
-        if self.pending is None and identity not in self.failed:
-            if self.worker is None: self.worker=ThreadPoolExecutor(max_workers=1)
-            self.pending=(identity,self.worker.submit(render_wavs,key,section))
+        cached=self._cached(identity)
+        if cached is not None: return cached
+        # Small pre-rendered introductions can be loaded immediately. No score
+        # synthesis or multi-megabyte movement decoding happens on scene entry.
+        if section==-1:
+            data=read_preview(self.audio_dir,self.cache_dir,key)
+            if data:
+                try: return self._remember(identity,[pygame.mixer.Sound(file=io.BytesIO(b)) for b in data])
+                except (pygame.error,OSError): pass
         return None
 
     def _remember(self,identity,sounds):
-        self.cache[identity]=sounds; self.cache.move_to_end(identity)
-        while len(self.cache)>6: self.cache.popitem(last=False)
+        cache=self.intros if identity[1]==-1 else self.cache
+        cache[identity]=sounds; cache.move_to_end(identity)
+        limit=12 if identity[1]==-1 else 6
+        while len(cache)>limit: cache.popitem(last=False)
         return sounds
-
-    def _preview(self,key):
-        # Never leave the old scene's music running while a lengthy render is
-        # pending. A short, context-specific first bar is generated immediately.
-        identity=(key,-1)
-        if identity in self.cache: return self.cache[identity]
-        started=time.monotonic()
-        try: return self._remember(identity,[pygame.mixer.Sound(file=io.BytesIO(b)) for b in render_wavs(key,0,bars=1)])
-        finally: self.blocked_time+=time.monotonic()-started
-
-    def consume_blocked_time(self):
-        value=self.blocked_time; self.blocked_time=0.; return value
 
     def _start(self,key,section,sounds):
         other=1-self.active
@@ -149,29 +189,37 @@ class SoundManager:
             try: self._remember(identity,[pygame.mixer.Sound(file=io.BytesIO(b)) for b in future.result()])
             except Exception as exc:
                 self.failed.add(identity)
-                logging.warning("Unable to render score movement %s: %s",identity,exc)
+                logging.warning('Unable to render score movement %s: %s',identity,exc)
         if self.desired:
             key=self.desired; current=self.keys[self.active]; section=self.sections[self.active]
             if current!=key:
                 sounds=self._load_track(key,0)
                 if sounds: self._start(key,0,sounds)
                 else:
-                    try: self._start(key,-1,self._preview(key))
-                    except (pygame.error,OSError,ValueError):
-                        # Device loss must not keep the previous soundtrack alive.
-                        for bank in self.banks:
-                            for channel in bank: channel.stop()
-                        self.keys=[None,None]; self.gains=[0.,0.]
+                    preview=self._load_track(key,-1)
+                    if preview: self._start(key,-1,preview)
+                    else:
+                        # Cold/invalid preview: never retain an unrelated score.
+                        # Fade the old banks while the new cue is prepared.
+                        self._schedule(key,-1)
+                        if (key,-1) in self.failed: self._schedule(key,0)
             elif section==-1:
                 sounds=self._load_track(key,0)
                 if sounds: self._start(key,0,sounds)
+                else: self._schedule(key,0)
             else:
-                # Pre-render the following movement while the current one plays.
-                # The A/B/C/D form only returns to A after all 32 measures.
                 next_section=(section+1)%SECTIONS
                 sounds=self._load_track(key,next_section)
-                if sounds and time.monotonic()>=self.deadlines[self.active]:
-                    self._start(key,next_section,sounds)
+                remaining=self.deadlines[self.active]-time.monotonic()
+                if sounds and remaining<=0: self._start(key,next_section,sounds)
+                elif sounds is None and remaining<6: self._schedule(key,next_section)
+                # During the briefing/pause/map, prepare the likely next cue
+                # before its entrance, then the current cue's following movement.
+                if self.predicted and self.predicted!=key:
+                    self._schedule(self.predicted,0)
+                self._schedule(key,(self.sections[self.active]+1)%SECTIONS)
+            # If a ready intro was just started, queue its full movement now.
+            if self.keys[self.active]==key and self.sections[self.active]==-1: self._schedule(key,0)
         dt=max(0.,min(.25,dt)); drive=self.intensity
         section=self.sections[self.active] or 0
         # Changes in orchestration follow both gameplay and the musical form.
@@ -179,7 +227,7 @@ class SoundManager:
                 (.66 if section in (1,2,3) else .40)+.13*drive,.05+.83*drive)
         for i,v in enumerate(target): self.layer_mix[i]+=(v-self.layer_mix[i])*min(1.,dt*1.6)
         for i in range(2):
-            target_gain=1. if i==self.active and self.keys[i] else 0.
+            target_gain=1. if i==self.active and self.keys[i] is not None and self.keys[i]==self.desired else 0.
             change=dt/self.fade[i]
             if self.gains[i]<target_gain: self.gains[i]=min(target_gain,self.gains[i]+change)
             else: self.gains[i]=max(target_gain,self.gains[i]-change)
@@ -189,7 +237,14 @@ class SoundManager:
         self._apply_volumes()
 
     def close(self):
-        if self.worker: self.worker.shutdown(wait=True)
+        if self.warmup is not None and not self.warmup.done():
+            try: self.cancel_file.touch()
+            except OSError: pass
+        if self.worker:
+            try: self.worker.shutdown(wait=True,cancel_futures=True)
+            except TypeError: self.worker.shutdown(wait=True)  # Python 3.8
+        try: self.cancel_file.unlink(missing_ok=True)
+        except OSError: pass
         if self.enabled:
             for bank in self.banks:
                 for channel in bank: channel.stop()
@@ -203,7 +258,10 @@ class SoundManager:
                 sounds=[pygame.mixer.Sound(str(self.audio_dir/key/'0'/(layer+'.wav'))) for layer in LAYERS]
                 durations=[s.get_length() for s in sounds]
                 if min(durations)<5 or max(durations)-min(durations)>.01: return False
+                if not read_preview(self.audio_dir,self.cache_dir,key): return False
+            sounds=[pygame.mixer.Sound(str(self.audio_dir/"menu"/"0"/(layer+".wav"))) for layer in LAYERS]
+            self._remember(("menu",0),sounds)
             self.set_context("menu",.48)
-            self.update(.25)
+            self._start("menu",0,sounds)
             return self.keys[self.active]=="menu" and all(ch.get_busy() for ch in self.banks[self.active])
         except (pygame.error,OSError): return False
