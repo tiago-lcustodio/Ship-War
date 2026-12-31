@@ -253,6 +253,7 @@ class MapScene:
 
 
     def arrive(self):
+        self.game.sound.play("arrive")
 
         self.current_location = (
             self.travel_target

@@ -1150,6 +1150,7 @@ class LevelScene:
         )
 
 
+        enemy.audio_type = enemy_id
         enemy.is_boss = (
             False
         )
@@ -1458,6 +1459,7 @@ class LevelScene:
         )
 
 
+        boss.audio_type = "boss"
         boss.is_boss = (
             True
         )
@@ -1616,14 +1618,31 @@ class LevelScene:
                 )
 
 
-            self.sound.play(
-                "pickup"
-            )
+            self.sound.play("core_piece")
 
 
     # =====================================================
     # EFFECTS
     # =====================================================
+
+    @staticmethod
+    def enemy_explosion_sound(enemy):
+        if getattr(enemy,"is_boss",False): return "explosion_boss"
+        if getattr(enemy,"audio_type",None) in ("armored","heavy","elite"): return "explosion_heavy"
+        return "explosion"
+
+    def take_player_damage(self,damage):
+        """Observe actual defense outcomes without changing damage rules/RNG."""
+        p=self.player
+        was_invulnerable=p.invulnerable_timer>0
+        shield=p.shield_points; reactive=p.reactive_timer; repaired=p.emergency_repair_used
+        result=p.take_damage(damage)
+        if p.shield_points<shield: self.sound.play(f"shield_{p.defense_id}")
+        elif p.reactive_timer>reactive: self.sound.play("reactive_armor")
+        elif p.emergency_repair_used and not repaired: self.sound.play("emergency_repair")
+        elif not result and not was_invulnerable and p.defense.get("kind")=="phase" and p.invulnerable_timer>0:
+            self.sound.play("phase_shield")
+        return result
 
     def create_explosion(
         self,
@@ -1695,9 +1714,7 @@ class LevelScene:
         )
 
 
-        self.sound.play(
-            "explosion"
-        )
+        self.sound.play(self.enemy_explosion_sound(enemy))
 
 
         self.add_shake(
@@ -1931,9 +1948,7 @@ class LevelScene:
             pickup.kill()
 
 
-            self.sound.play(
-                "pickup"
-            )
+            self.sound.play({"credits":"credits", "health":"health", "nav_chip":"nav_chip"}.get(pickup.pickup_type,"pickup"))
 
 
     # =====================================================
@@ -1991,9 +2006,7 @@ class LevelScene:
         )
 
 
-        self.sound.play(
-            "hit"
-        )
+        self.sound.play("missile_hit" if projectile.kind=="missile" else "hit")
 
 
         destroyed = (
@@ -2021,6 +2034,7 @@ class LevelScene:
         radius
     ):
 
+        self.sound.play("plasma_detonation")
         center_vector = (
             pygame.Vector2(
                 center
@@ -2420,9 +2434,7 @@ class LevelScene:
             self.player.consume_secondary_cooldown()
 
 
-            self.sound.play(
-                "shot_player"
-            )
+            self.sound.play(f"secondary_{self.player.secondary_id}")
 
 
     # =====================================================
@@ -2776,10 +2788,14 @@ class LevelScene:
             )
 
 
+            before_shield=self.player.shield_points
+            was_overheated=self.player.overheat_timer>0
             self.player.update(
                 dt,
                 keys
             )
+            if self.player.shield_points>before_shield: self.sound.play("shield_recharge")
+            if was_overheated and self.player.overheat_timer<=0: self.sound.play("cooled")
 
 
             self.enemies.update(
@@ -2863,9 +2879,9 @@ class LevelScene:
 
                 if projectiles:
 
-                    self.sound.play(
-                        "shot_player"
-                    )
+                    self.sound.play(f"primary_{self.player.primary_id}")
+                    if self.player.overheat_timer>0:
+                        self.sound.play("overheat")
 
 
             if mouse[2]:
@@ -2926,9 +2942,7 @@ class LevelScene:
                     )
 
 
-                    self.sound.play(
-                        "shot_enemy"
-                    )
+                    self.sound.play("enemy_"+getattr(enemy,"audio_type","basic"))
 
 
             # =================================================
@@ -2996,9 +3010,7 @@ class LevelScene:
 
 
                 damaged = (
-                    self.player.take_damage(
-                        projectile.damage
-                    )
+                    self.take_player_damage(projectile.damage)
                 )
 
 
@@ -3040,9 +3052,7 @@ class LevelScene:
 
 
                 damaged = (
-                    self.player.take_damage(
-                        1
-                    )
+                    self.take_player_damage(1)
                 )
 
 
@@ -3070,9 +3080,7 @@ class LevelScene:
                     )
 
 
-                    self.sound.play(
-                        "explosion"
-                    )
+                    self.sound.play(self.enemy_explosion_sound(enemy))
 
 
                 if damaged:
@@ -3102,6 +3110,7 @@ class LevelScene:
                 )
 
 
+                self.sound.play("explosion_player")
                 self.state = (
                     "dying"
                 )

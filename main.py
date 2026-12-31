@@ -99,6 +99,8 @@ def main(smoke_test=False):
             clock.tick(FPS)
             / 1000.0
         )
+        # Synchronous one-bar source preview must not advance gameplay timers.
+        dt = max(0.0, dt - game.sound.consume_blocked_time())
 
 
         for event in (

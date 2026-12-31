@@ -18,7 +18,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_windows.ps1
 The finished installer is written to `dist-installer/`.
 
 ## Development
-Current version: 1.0.1 (see `VERSION`). Python 3.8+ and Pygame 2.6.1 (Python 3.8–3.12 recommended).
+Current version: 1.0.2 (source homologation) (see `VERSION`). Python 3.8+ and Pygame 2.6.1 (Python 3.8–3.12 recommended).
 
 ```sh
 python -m pip install -r requirements.txt
@@ -42,3 +42,7 @@ Version 1.0.0 packages the homologated 0.15.0 gameplay. Further RPG, boss encoun
 ## 1.0.1 — Audio update
 
 Original procedural score: 14 planet-specific tracks and nine additional context cues (menu, map, market, briefing, boss, victory, defeat and both endings). Five synchronized stems combine pads, bass, drums, arpeggios, melody and brass/string accents; crossfades and combat intensity change the mix. Menu **AUDIO** adjusts music and effects independently; F10 toggles mute globally. Preferences persist locally. Nihl’s face replaces the saucer icon in the window, executable and installer. Gameplay remains unchanged.
+
+## 1.0.2 — Audio refinement (source homologation)
+
+The score now has four contrasting eight-bar movements per context, with seven independent stems. Every planet and trading post, menu, password, audio settings, briefing, loadout, map, pause, boss, mission result and ending has its own cue. The source version immediately plays a short cue-specific preview while its full first movement is rendered in the background; following movements are pre-rendered and sequenced. Score-v2 assets cannot be confused with the previous soundtrack. Distinct SFX cover all primary and secondary weapons, enemy types, defense responses, pickups and events. No gameplay rules changed. Windows installer publishing is manual until audio homologation.

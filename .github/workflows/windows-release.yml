@@ -1,21 +1,5 @@
 name: Windows installer
 on:
-  push:
-    branches: [main]
-    paths:
-      - VERSION
-      - main.py
-      - game.py
-      - systems/**
-      - scenes/**
-      - tools/generate_audio.py
-      - tests/**
-      - rendering/app_icon.py
-      - installer/**
-      - tools/build_windows.ps1
-      - tools/generate_icon.py
-      - requirements-build.txt
-      - .github/workflows/windows-release.yml
   workflow_dispatch:
 
 permissions:

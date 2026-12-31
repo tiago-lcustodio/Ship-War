@@ -104,6 +104,7 @@ class PasswordScene:
                 self.message = (
                     "INVALID PASSWORD"
                 )
+                self.game.sound.play("error")
 
             else:
 

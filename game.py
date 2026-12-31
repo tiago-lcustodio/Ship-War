@@ -302,13 +302,18 @@ class Game:
             return
         if self.current_scene:
             previous = self.current_scene
-            selection = getattr(previous, "selected", None)
+            def selection_state(scene):
+                return tuple(getattr(scene,k,None) for k in ("selected","item_index","category_index","pause_selected","selected_location"))
+            selection = selection_state(previous)
+            was_paused=getattr(previous,"paused",False)
             self.current_scene.handle_event(
                 event
             )
+            if previous is self.current_scene and getattr(previous,"paused",False)!=was_paused:
+                self.sound.play("resume" if was_paused else "pause")
             if previous is not self.current_scene and not isinstance(self.current_scene, LevelScene):
                 self.sound.play("confirm")
-            elif selection is not None and selection != getattr(previous, "selected", None):
+            elif selection != selection_state(previous):
                 self.sound.play("select")
 
     def _update_audio_context(self):
@@ -323,13 +328,14 @@ class Game:
             if boss: intensity = 1. if not scene.paused else .12
             key = "boss" if boss else f"level_{scene.level_number}"
             if scene.state == "dying": key, intensity = "defeat", .12
+            elif scene.paused: key, intensity = "pause", .10
         else:
             key, intensity = {
-                "MenuScene": ("menu",.48), "AudioScene": ("menu",.48),
-                "PasswordScene": ("menu",.22), "MapScene": ("map",.25),
-                "BriefingScene": ("briefing",.20), "MarketScene": ("market",.40),
-                "LoadoutScene": ("market",.22), "GameOverScene": ("defeat",.12),
-                "LevelCompleteScene": ("victory",.48), "EndingChoiceScene": ("briefing",.20),
+                "MenuScene": ("menu",.48), "AudioScene": ("audio",.24),
+                "PasswordScene": ("password",.22), "MapScene": ("map",.25),
+                "BriefingScene": ("briefing",.20), "MarketScene": (f"market_{getattr(scene,'post',{}).get('location',4)}",.40),
+                "LoadoutScene": ("loadout",.22), "GameOverScene": ("game_over",.12),
+                "LevelCompleteScene": ("victory",.48), "ComingSoonScene": ("coming_soon",.25), "EndingChoiceScene": ("ending_choice",.20),
                 "EndingScene": ("ending_leave" if getattr(scene,"ending_type",None)=="leave" else "ending_stay",.30),
             }.get(name,("map",.20))
             if name == "MapScene" and scene.moving: intensity=.55

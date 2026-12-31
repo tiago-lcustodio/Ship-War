@@ -524,6 +524,7 @@ class MarketScene:
             self.message = (
                 "MAXIMUM REACHED"
             )
+            self.game.sound.play("error")
 
             return
 
