@@ -5,8 +5,20 @@ Retrofuturistic vertical shooter with exploration, trade and light RPG elements.
 <img width="713" height="671" alt="image" src="https://github.com/user-attachments/assets/da6c6ead-83c1-4cee-88cd-bbb4163093b1" />
 
 
+## Windows installation
+
+Download the Windows 10/11 x64 installer from [Releases](https://github.com/tiago-lcustodio/Ship-War/releases). The installer bundles Python and Pygame, creates Start Menu shortcuts and offers a desktop shortcut. It is unsigned.
+
+To build it yourself, install Python 3.12 x64 and Inno Setup 6, then run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_windows.ps1
+```
+
+The finished installer is written to `dist-installer/`.
+
 ## Development
-Current version: 0.15.0 (see `VERSION`). Python 3.8+ and Pygame 2.6.1 (Python 3.8–3.12 recommended).
+Current version: 1.0.0 (see `VERSION`). Python 3.8+ and Pygame 2.6.1 (Python 3.8–3.12 recommended).
 
 ```sh
 python -m pip install -r requirements.txt
@@ -20,7 +32,9 @@ All 14 campaign backgrounds are rendered procedurally in Pygame; legacy image as
 
 Trading posts, merchant portraits and equipment icons use procedural artwork. Boss and obstacle art is ready for future combat content; no new encounters are enabled by this release.
 
-The main menu, map, mission briefings, combat HUD and both ending screens use procedural artwork. Campaign visuals no longer load PNG files. The original 24 PNG assets are retained for historical compatibility; audio assets remain in use.
+The main menu, map, mission briefings, combat HUD and both ending screens use procedural artwork. Campaign visuals no longer load PNG files. The original 24 PNG assets are retained for historical compatibility; audio remains optional.
 
 <img width="719" height="673" alt="image" src="https://github.com/user-attachments/assets/99b5240d-8016-4d7d-a6c2-6158677f3716" />
 
+
+Version 1.0.0 packages the homologated 0.15.0 gameplay. Further RPG, boss encounters and campaign expansions remain future work, not features of this release.

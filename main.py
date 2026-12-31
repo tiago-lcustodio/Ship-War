@@ -1,4 +1,6 @@
+import sys
 import pygame
+from rendering.app_icon import app_icon
 
 from settings import (
     SCREEN_WIDTH,
@@ -46,9 +48,18 @@ def normalize_event(event):
     return event
 
 
-def main():
+def main(smoke_test=False):
+
+    if sys.platform == "win32":
+        # Stable taskbar identity when launched from source or the bundled EXE.
+        import ctypes
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("TLCSoftware.ShipWar")
+        except (OSError, AttributeError):
+            pass
 
     pygame.init()
+    pygame.display.set_icon(app_icon(64))
 
     pygame.display.set_caption(
         TITLE
@@ -69,6 +80,12 @@ def main():
         screen
     )
 
+
+    if smoke_test:
+        game.draw()
+        pygame.display.flip()
+        pygame.quit()
+        return
 
     while game.running:
 
@@ -120,4 +137,4 @@ def main():
 
 if __name__ == "__main__":
 
-    main()
+    main(smoke_test="--smoke-test" in sys.argv)

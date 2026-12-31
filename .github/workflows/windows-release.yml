@@ -1,0 +1,60 @@
+name: Windows installer
+on:
+  push:
+    branches: [main]
+    paths:
+      - VERSION
+      - main.py
+      - rendering/app_icon.py
+      - installer/**
+      - tools/build_windows.ps1
+      - tools/generate_icon.py
+      - requirements-build.txt
+      - .github/workflows/windows-release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install Inno Setup if necessary
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Build and test Windows installer
+        shell: pwsh
+        run: ./tools/build_windows.ps1 -TestInstall
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ship-War-Windows-x64
+          path: dist-installer/*.exe
+          if-no-files-found: error
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $tag = "v$version"
+          $installer = "dist-installer/Ship-War-Setup-$version-x64.exe"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $installer --clobber
+          } else {
+            gh release create $tag $installer --target '${{ github.sha }}' --title "Ship War $version" --notes "Windows 10/11 x64 installer. Includes the game and required runtime; no separate Python installation. This unsigned installer may show a Windows publisher warning."
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -13,3 +13,10 @@ Thumbs.db
 
 *.tmp
 *.log
+
+# Windows packaging outputs
+.build-venv/
+build/
+dist/
+dist-installer/
+*.spec

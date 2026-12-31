@@ -1,5 +1,5 @@
 # Ship War — Game Design Document
-Status: direção aprovada; parâmetros sujeitos a homologação. Meta: 1.0.
+Status: versão 1.0.0 publicada com o escopo homologado da 0.15.0. As expansões abaixo permanecem propostas para versões futuras.
 ## Visão
 Shoot 'em up vertical retrofuturista, com exploração, comércio e RPG leve. Nihl, um Grey preso na Terra, recupera três fragmentos do Navigation Core e decide partir (LEAVE) ou ficar (STAY). Python/Pygame, desktop offline, computadores modestos. Preservar sistemas existentes e evoluir incrementalmente.
 ## Campanha
@@ -26,4 +26,4 @@ Salvar localmente em JSON versionado, com validação e recuperação de dados; 
 - E: concluir e homologar as quatro fases secretas.
 - F: narrativa, finais, áudio, balanceamento, desempenho, testes de campanha e release 1.0.
 ## Critérios de entrega
-Cada incremento deve ser pequeno, testável e homologado em dev antes de main. Manter comportamento existente durante refatorações. A versão 1.0 exige campanha completa do início ao fim, ambos os finais, quatro fases opcionais, equipamentos funcionais, progressão persistente, controles responsivos e desempenho aceitável medido em hardware de referência. Metas numéricas são ajustáveis mediante homologação. Não adicionar sistemas grandes sem benefício claro ao jogo.
+Cada incremento deve ser pequeno, testável e homologado em dev antes de main. Manter comportamento existente durante refatorações. Uma futura expansão completa prevê campanha do início ao fim, ambos os finais, quatro fases opcionais, equipamentos funcionais, progressão persistente, controles responsivos e desempenho aceitável medido em hardware de referência. Metas numéricas são ajustáveis mediante homologação. Não adicionar sistemas grandes sem benefício claro ao jogo.
